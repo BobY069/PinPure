@@ -2,15 +2,15 @@
 
 PinPure is a Windows companion that docks Pinterest and other websites beside PureRef.
 
-## Try the beta
+## Download
 
-Download [PinPure.exe for Windows x64](https://github.com/BobY069/PinPure/releases/download/v0.1.0-beta/PinPure.exe) from the [v0.1.0-beta prerelease](https://github.com/BobY069/PinPure/releases/tag/v0.1.0-beta). You need 64-bit Windows, PureRef, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+Download [PinPure.exe for Windows x64](https://github.com/BobY069/PinPure/releases/latest/download/PinPure.exe) from the [latest release](https://github.com/BobY069/PinPure/releases/latest). You need 64-bit Windows, PureRef, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 1. Put the EXE somewhere you plan to keep it and double-click it.
 2. If PureRef is not detected, browse to `PureRef.exe`. PinPure remembers the path.
 3. Click **+** beside PureRef to open Pinterest.
 
-PinPure uses its own browser profile. Sign in inside the sidebar if you want it to remember your Pinterest session. The beta EXE is unsigned, so Windows may show a SmartScreen prompt.
+PinPure uses its own browser profile. Sign in inside the sidebar if you want it to remember your Pinterest session. The EXE is unsigned, so Windows may show a SmartScreen prompt.
 
 | Control | Action |
 | --- | --- |
@@ -22,8 +22,6 @@ PinPure uses its own browser profile. Sign in inside the sidebar if you want it 
 **Open with PureRef** is enabled by default once PinPure has a valid PureRef path. You can turn it off in options. For Thai instructions, see [อ่านหน่อยยย.txt](./อ่านหน่อยยย.txt).
 
 ## Drag images from Pinterest
-
-These controls describe the latest local build. The linked `v0.1.0-beta` download is an earlier build.
 
 | On a Pinterest image | Action |
 | --- | --- |

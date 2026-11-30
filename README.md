@@ -1,16 +1,33 @@
 # PinPure
 
-PinPure is a Windows companion that docks Pinterest and other websites beside PureRef.
+PinPure is a Windows companion for PureRef. Browse Pinterest and other reference sites in a sidebar beside your board, then drag images straight into PureRef.
 
-## Download
+**[Download PinPure.exe](https://github.com/BobY069/PinPure/releases/latest/download/PinPure.exe)** · [Release notes](https://github.com/BobY069/PinPure/releases/latest) · [วิธีใช้ภาษาไทย](./อ่านหน่อยยย.txt)
 
-Download [PinPure.exe for Windows x64](https://github.com/BobY069/PinPure/releases/latest/download/PinPure.exe) from the [latest release](https://github.com/BobY069/PinPure/releases/latest). You need 64-bit Windows, PureRef, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+## Features
 
-1. Put the EXE somewhere you plan to keep it and double-click it.
-2. If PureRef is not detected, browse to `PureRef.exe`. PinPure remembers the path.
+- Dock the sidebar on any side of PureRef, resize it, or collapse it when you need more room.
+- Sign in to Pinterest in the sidebar and keep your session between launches.
+- Drag image files into PureRef or Photoshop, or import a single Pinterest image into PureRef by its direct URL.
+- Add other websites and app shortcuts, and launch PinPure automatically with PureRef.
+
+## Requirements
+
+- 64-bit Windows (x64)
+- [PureRef](https://www.pureref.com/)
+- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
+
+## Installation
+
+1. Download `PinPure.exe` and put it in a folder where you plan to keep it.
+2. Double-click it. If PinPure asks where PureRef is installed, select `PureRef.exe`. PinPure remembers the path.
 3. Click **+** beside PureRef to open Pinterest.
 
-PinPure uses its own browser profile. Sign in inside the sidebar if you want it to remember your Pinterest session. The EXE is unsigned, so Windows may show a SmartScreen prompt.
+Windows may show a SmartScreen prompt because the EXE is unsigned.
+
+## Usage
+
+### Sidebar controls
 
 | Control | Action |
 | --- | --- |
@@ -19,18 +36,22 @@ PinPure uses its own browser profile. Sign in inside the sidebar if you want it 
 | Shift + right-click **+ / −** | Open options, add shortcuts or websites, and manage automatic launch |
 | **×** | Close PinPure |
 
-**Open with PureRef** is enabled by default once PinPure has a valid PureRef path. You can turn it off in options. For Thai instructions, see [อ่านหน่อยยย.txt](./อ่านหน่อยยย.txt).
+**Open with PureRef** is enabled by default once PinPure has a valid PureRef path. You can turn it off in options.
 
-## Drag images from Pinterest
+### Pinterest image controls
 
 | On a Pinterest image | Action |
 | --- | --- |
 | Left-drag | Drop an image file into PureRef or onto an open Photoshop document |
 | Right-click | Copy the direct image URL |
-| Hold the right mouse button and drag into PureRef | Import a single image by its URL. The URL appears beside the cursor during the drag |
+| Hold the right mouse button and drag into PureRef | Import one image by its URL. The URL appears beside the cursor during the drag |
 | Shift + right-click | Open the browser’s image menu |
 
-For right-click and right-drag, PinPure uses the original-size image when available and falls back to the largest preview it finds.
+Right-click and right-drag use the original-size image when available and fall back to the largest preview PinPure finds.
+
+## About
+
+Created by [Snuz Boby on Facebook](https://web.facebook.com/snuz.boby).
 
 ## Build on Windows
 

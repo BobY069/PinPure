@@ -32,7 +32,7 @@ These controls describe the latest local build. The linked `v0.1.0-beta` downloa
 | Hold the right mouse button and drag into PureRef | Import a single image by its URL. The URL appears beside the cursor during the drag |
 | Shift + right-click | Open the browser’s image menu |
 
-For right-click and right-drag, PinPure uses the original-size image when available and falls back to the largest preview it finds. Pinterest’s logos and share icons are skipped.
+For right-click and right-drag, PinPure uses the original-size image when available and falls back to the largest preview it finds.
 
 ## Build on Windows
 

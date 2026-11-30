@@ -142,15 +142,15 @@
     </Style>
   </Window.Resources>
   <DockPanel>
-    <Thumb Name="LeftGrip" DockPanel.Dock="Left" Width="5" Background="#30333B" Cursor="SizeWE"/>
-    <Thumb Name="RightGrip" DockPanel.Dock="Right" Width="5" Background="#30333B" Cursor="SizeWE" Visibility="Collapsed"/>
-    <Thumb Name="TopGrip" DockPanel.Dock="Top" Height="5" Background="#30333B" Cursor="SizeNS" Visibility="Collapsed"/>
-    <Thumb Name="BottomGrip" DockPanel.Dock="Bottom" Height="5" Background="#30333B" Cursor="SizeNS" Visibility="Collapsed"/>
+    <Thumb Name="LeftGrip" DockPanel.Dock="Left" Width="5" Background="Transparent" Cursor="SizeWE"/>
+    <Thumb Name="RightGrip" DockPanel.Dock="Right" Width="5" Background="Transparent" Cursor="SizeWE" Visibility="Collapsed"/>
+    <Thumb Name="TopGrip" DockPanel.Dock="Top" Height="5" Background="Transparent" Cursor="SizeNS" Visibility="Collapsed"/>
+    <Thumb Name="BottomGrip" DockPanel.Dock="Bottom" Height="5" Background="Transparent" Cursor="SizeNS" Visibility="Collapsed"/>
     <DockPanel Name="TopCornerStrip" DockPanel.Dock="Top" Height="10" Visibility="Collapsed">
-      <Thumb Name="TopCorner" Width="14" HorizontalAlignment="Right" Background="#515660" Cursor="SizeNESW" ToolTip="Drag to resize width and height"/>
+      <Thumb Name="TopCorner" Width="14" HorizontalAlignment="Right" Background="Transparent" Cursor="SizeNESW" ToolTip="Drag to resize width and height"/>
     </DockPanel>
     <DockPanel Name="BottomCornerStrip" DockPanel.Dock="Bottom" Height="10" Visibility="Collapsed">
-      <Thumb Name="BottomCorner" Width="14" HorizontalAlignment="Right" Background="#515660" Cursor="SizeNWSE" ToolTip="Drag to resize width and height"/>
+      <Thumb Name="BottomCorner" Width="14" HorizontalAlignment="Right" Background="Transparent" Cursor="SizeNWSE" ToolTip="Drag to resize width and height"/>
     </DockPanel>
     <StackPanel Name="DockControls" DockPanel.Dock="Top">
       <Button Name="CloseDock" Width="20" Height="20" Padding="0" Margin="3,3,3,0" Content="&#x00D7;"
@@ -176,9 +176,21 @@
       </WrapPanel>
       <TextBlock Name="Status" Margin="8,2,8,8" TextWrapping="Wrap"/>
     </StackPanel>
-    <DockPanel Name="LoadNotice" DockPanel.Dock="Top" Background="#23262C" Visibility="Collapsed">
-      <Button Name="RetryPage" DockPanel.Dock="Right" Content="Reload" Visibility="Collapsed"/>
-      <TextBlock Name="LoadText" Margin="6,5" TextWrapping="Wrap"/>
+    <DockPanel Name="LoadNotice" DockPanel.Dock="Top" Background="#E823262C" Visibility="Collapsed">
+      <Button Name="DismissSlowNotice" DockPanel.Dock="Right" Content="&#x00D7;" Width="19" Height="19"
+              ToolTip="Dismiss loading indicator" AutomationProperties.Name="Dismiss loading indicator"
+              Visibility="Collapsed"/>
+      <Button Name="SlowRetry" DockPanel.Dock="Right" Width="19" Height="19" Padding="0"
+              ToolTip="This page is taking longer than usual. Click to reload."
+              AutomationProperties.Name="Page still loading. Reload page." Visibility="Collapsed">
+        <Path Width="12" Height="12" Stretch="Uniform" Stroke="#E8E9EC" StrokeThickness="1.35"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5"
+              Data="M 9,2 A 4,4 0 1 0 10,7 M 9,2 L 9,5 M 9,2 L 6,2">
+          <Path.RenderTransform><RotateTransform x:Name="LoadingRotation"/></Path.RenderTransform>
+        </Path>
+      </Button>
+
+      <TextBlock Name="LoadText" Margin="5,3" Foreground="#E8E9EC" FontSize="10" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
     </DockPanel>
     <ContentControl Name="BrowserHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
   </DockPanel>

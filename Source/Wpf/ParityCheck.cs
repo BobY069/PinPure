@@ -42,6 +42,9 @@ internal static class ParityCheck
             store.SaveWebsites(["https://example.com/"]);
             if (!store.AutoOpen || store.PureRefPath != fake || store.Shortcuts.Single() != "sample" ||
                 store.Websites.Single() != "https://example.com/") return 4;
+            var customAppearance = new AppearanceSettings(false, 8, 33, 220);
+            store.SaveAppearance(customAppearance);
+            if (store.LoadAppearance() != customAppearance) return 7;
             store.SetAutoOpen(false);
             return store.AutoOpen ? 5 : 0;
         }
@@ -103,6 +106,24 @@ internal static class ParityCheck
                     HostWorkingSetMiB = Math.Round(process.WorkingSet64 / 1048576d, 2)
                 };
 
+                if (!panel.ControlsWindow.IsMouseOver)
+                {
+                    if (panel.ControlsWindow.Opacity > 0.13)
+                        throw new InvalidOperationException("The floating controls did not fade after five idle seconds.");
+                    var mouseEnter = new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount)
+                    {
+                        RoutedEvent = System.Windows.Input.Mouse.MouseEnterEvent
+                    };
+                    panel.ControlsWindow.RaiseEvent(mouseEnter);
+                    await Task.Delay(200);
+                    if (panel.ControlsWindow.Opacity < 0.99)
+                        throw new InvalidOperationException("The floating controls did not brighten on hover.");
+                    panel.ControlsWindow.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount)
+                    {
+                        RoutedEvent = System.Windows.Input.Mouse.MouseLeaveEvent
+                    });
+                }
+
                 if (Run() != 0 || Math.Abs(panel.Browser.View.ZoomFactor - 0.35) > 0.001 ||
                     core.Settings.IsStatusBarEnabled ||
                     core.Profile.PreferredColorScheme != Microsoft.Web.WebView2.Core.CoreWebView2PreferredColorScheme.Dark)
@@ -162,6 +183,30 @@ internal static class ParityCheck
                 await Task.Delay(250);
                 if (!panel.IsVisible || core.IsSuspended) throw new InvalidOperationException("Expanded sidebar did not resume the browser.");
                 await CheckWebsiteButtons(panel);
+                await CheckSlide(panel);
+                panel.ShowBrowserNotice("Slow page", true, true);
+                await Task.Delay(120);
+                if (!panel.SlowRetry.IsVisible || !panel.DismissSlowNotice.IsVisible ||
+                    panel.LoadText.IsVisible ||
+                    (System.Windows.SystemParameters.ClientAreaAnimation && panel.LoadingRotation.Angle == 0))
+                    throw new InvalidOperationException("The slow-loading spinner did not appear or animate.");
+                panel.DismissSlowNotice.RaiseEvent(new System.Windows.RoutedEventArgs(
+                    System.Windows.Controls.Button.ClickEvent));
+                if (panel.LoadNotice.IsVisible || panel.LoadingRotation.Angle != 0)
+                    throw new InvalidOperationException("The slow-loading spinner did not stop when dismissed.");
+                var notice = System.Windows.Window.GetWindow(panel.LoadNotice);
+                if (notice == panel || notice?.Owner != panel)
+                    throw new InvalidOperationException("The loading controls did not use a sidebar overlay.");
+                panel.ShowBrowserNotice("Loading www.example.com...", false, false);
+                if (!panel.LoadText.IsVisible || panel.SlowRetry.IsVisible)
+                    throw new InvalidOperationException("The compact loading label did not appear.");
+                await Task.Delay(2700);
+                if (panel.LoadNotice.IsVisible)
+                    throw new InvalidOperationException("The loading label did not fade away after two seconds.");
+                panel.ShowBrowserNotice("The page did not load.", true, false);
+                if (!panel.SlowRetry.IsVisible || !panel.LoadText.IsVisible || panel.LoadingRotation.Angle != 0)
+                    throw new InvalidOperationException("The page error did not use the top-right retry icon.");
+                panel.ShowBrowserNotice(null, false, false);
                 measurements = System.Text.Json.JsonSerializer.Serialize(result);
                 File.WriteAllText(report + ".close-board", "ready");
             }
@@ -230,6 +275,34 @@ internal static class ParityCheck
                     pixels[i + 2] > 175 && pixels[i + 3] > 175) return true;
         }
         return false;
+    }
+
+    private static async Task CheckSlide(PanelWindow panel)
+    {
+        using var dialog = new TestWindow(UiAssets.Dialog("Appearance.xaml"));
+        if (dialog.Window.FindName("SlideDuration") == null || dialog.Window.FindName("FadeOpacity") == null)
+            throw new InvalidOperationException("Appearance settings controls are missing.");
+
+        var dock = panel.Dock;
+        dock.SlideDuration = 250;
+        var originalSize = dock.PanelSize();
+        dock.Toggle();
+        if (System.Windows.SystemParameters.ClientAreaAnimation && !panel.IsVisible)
+            throw new InvalidOperationException("The sidebar hid before its closing animation ran.");
+        await Task.Delay(360);
+        if (panel.IsVisible) throw new InvalidOperationException("The closing animation did not finish.");
+        dock.Toggle();
+        await Task.Delay(45);
+        if (System.Windows.SystemParameters.ClientAreaAnimation && dock.SlideShadeOpacity < 0.1)
+            throw new InvalidOperationException("The opening slide did not start transparent.");
+        await Task.Delay(360);
+        if (!panel.IsVisible || dock.PanelSize() != originalSize || dock.SlideShadeOpacity != 0)
+            throw new InvalidOperationException("The opening animation did not restore the sidebar at its original size.");
+        dock.SlideDuration = 0;
+        dock.Toggle();
+        if (panel.IsVisible) throw new InvalidOperationException("A zero slide duration did not close instantly.");
+        dock.Toggle();
+        if (!panel.IsVisible) throw new InvalidOperationException("A zero slide duration did not open instantly.");
     }
 
     private sealed class TestWindow(System.Windows.Window window) : IDisposable

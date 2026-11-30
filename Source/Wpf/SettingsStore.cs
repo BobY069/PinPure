@@ -3,6 +3,16 @@ using System.Text.Json;
 
 namespace PinPure;
 
+internal sealed record AppearanceSettings(bool Fade = true, int FadeDelay = 5, int FadeOpacity = 12, int SlideDuration = 140)
+{
+    public AppearanceSettings Normalize() => this with
+    {
+        FadeDelay = Math.Clamp(FadeDelay, 1, 30),
+        FadeOpacity = Math.Clamp(FadeOpacity, 5, 100),
+        SlideDuration = Math.Clamp(SlideDuration, 0, 350)
+    };
+}
+
 internal sealed class SettingsStore(string root)
 {
     private string? IsolationId { get; init; }
@@ -47,6 +57,21 @@ internal sealed class SettingsStore(string root)
 
     public void SaveShortcuts(List<string> items) => Write("Shortcuts.json", JsonSerializer.Serialize(items));
     public void SaveWebsites(List<string> items) => Write("Websites.json", JsonSerializer.Serialize(items));
+
+    public AppearanceSettings LoadAppearance()
+    {
+        try
+        {
+            return Read("Appearance.json") is { } json
+                ? JsonSerializer.Deserialize<AppearanceSettings>(json)?.Normalize() ?? new()
+                : new();
+        }
+        catch (JsonException) { return new(); }
+        catch (IOException) { return new(); }
+    }
+
+    public void SaveAppearance(AppearanceSettings value) =>
+        Write("Appearance.json", JsonSerializer.Serialize(value.Normalize()));
 
     public void SetAutoOpen(bool enabled)
     {

@@ -40,13 +40,13 @@ internal sealed class BrowserController : IDisposable
         timeout.Tick += (_, _) =>
         {
             timeout.Stop();
-            Notice?.Invoke("This page is taking longer than usual.", true);
+            Notice?.Invoke("This page is taking longer than usual.", true, true);
         };
     }
 
     public WebView2 View { get; }
     public Uri RequestedPage { get; private set; } = Pinterest;
-    public event Action<string?, bool>? Notice;
+    public event Action<string?, bool, bool>? Notice;
     public event Action<string, string>? Message;
     public event Action<bool>? NavigationFinished;
 
@@ -70,7 +70,7 @@ internal sealed class BrowserController : IDisposable
         pending = true;
         if (!visible || disposed) return;
         int current = ++request;
-        Notice?.Invoke("Loading " + uri.Host + "...", false);
+        Notice?.Invoke("Loading " + uri.Host + "...", false, false);
         try
         {
             await (initialization ??= Initialize());
@@ -86,7 +86,7 @@ internal sealed class BrowserController : IDisposable
         catch (Exception) when (!disposed)
         {
             initialization = null;
-            Notice?.Invoke("The browser could not open.", true);
+            Notice?.Invoke("The browser could not open.", true, false);
         }
         catch (Exception) when (disposed) { }
     }
@@ -119,7 +119,7 @@ internal sealed class BrowserController : IDisposable
         {
             if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
             timeout.Stop();
-            Notice?.Invoke(e.IsSuccess ? null : "The page did not load.", !e.IsSuccess);
+            Notice?.Invoke(e.IsSuccess ? null : "The page did not load.", !e.IsSuccess, false);
             if (e.IsSuccess) await SetNavigation(showNavigation);
             NavigationFinished?.Invoke(e.IsSuccess);
         };

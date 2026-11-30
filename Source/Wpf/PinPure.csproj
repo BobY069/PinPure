@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <Version>0.2.0-beta</Version>
+    <Version>0.2.1</Version>
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -15,8 +15,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <Page Remove="About.xaml;Website.xaml;DragLabel.xaml" />
-    <Resource Include="About.xaml;Website.xaml;DragLabel.xaml;Pinterest.js" />
+    <Page Remove="About.xaml;Website.xaml;DragLabel.xaml;Appearance.xaml" />
+    <Resource Include="About.xaml;Website.xaml;DragLabel.xaml;Appearance.xaml;Pinterest.js" />
     <Resource Include="../About.png" Link="About.png" />
     <Reference Include="Microsoft.Web.WebView2.Core" HintPath="../webview2/Microsoft.Web.WebView2.Core.dll" />
     <Reference Include="Microsoft.Web.WebView2.Wpf" HintPath="../webview2/Microsoft.Web.WebView2.Wpf.dll" />

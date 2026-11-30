@@ -1,13 +1,13 @@
 (() => {
     if (window.top !== window || !/(^|\.)pinterest\.com$/i.test(location.hostname)) return;
-    let timer, active, preview;
-    let heldPin;
-    let requestedDrag = false;
     let blockOwnDrop = false;
+    let nativePinDrag = false;
     let rightHoldTimer;
     let copiedPinPage = false;
     let heldRightPin;
-    let rightLinkDrag = false;
+    let rightDrag = false;
+    let penDrag = false;
+    let penPanOverrides = [];
 
     function isPinImage(image) {
         if (!(image instanceof HTMLImageElement)) return false;
@@ -19,14 +19,6 @@
         if (isPinImage(target)) return target;
         const image = target?.closest?.('a')?.querySelector('img');
         return isPinImage(image) ? image : null;
-    }
-
-    function startFileDrag(image) {
-        if (requestedDrag || !window.chrome?.webview) return;
-        requestedDrag = true;
-        blockOwnDrop = true;
-        clearPreview();
-        window.chrome.webview.postMessage({ action: 'drag-pin-file', url: image.currentSrc || image.src });
     }
 
     function largestPinImage(image, width) {
@@ -64,22 +56,23 @@
         return null;
     }
 
-    function startLinkDrag() {
-        if (!heldRightPin || rightLinkDrag) return;
+    function startRightFileDrag() {
+        if (!heldRightPin || rightDrag) return;
         clearTimeout(rightHoldTimer);
-        rightLinkDrag = true;
+        rightDrag = true;
         blockOwnDrop = true;
         try {
             if (heldRightPin.target.hasPointerCapture?.(heldRightPin.pointerId)) {
                 heldRightPin.target.releasePointerCapture(heldRightPin.pointerId);
             }
         } catch {}
-        clearPreview();
-        window.chrome.webview.postMessage({ action: 'drag-pin-image-link', url: heldRightPin.url });
+        penDrag = heldRightPin.pen;
+        const image = heldRightPin.target;
+        window.chrome.webview.postMessage({ action: 'drag-pin-file', url: image.currentSrc || image.src, pen: penDrag });
     }
 
     window.addEventListener('contextmenu', (event) => {
-        if (event.button === 2 && (copiedPinPage || rightLinkDrag)) {
+        if (event.button === 2 && (copiedPinPage || rightDrag)) {
             event.preventDefault();
             event.stopImmediatePropagation();
             return;
@@ -102,84 +95,113 @@
         window.chrome.webview.postMessage({ action: 'copy-pin-link', url: url.href });
     }, true);
 
+    function restorePenPanning() {
+        for (const { style, value, priority } of penPanOverrides) {
+            if (value) style.setProperty('touch-action', value, priority);
+            else style.removeProperty('touch-action');
+        }
+        penPanOverrides = [];
+    }
+
+    function preparePenPanning(event) {
+        const image = findPin(event.target) || resolveRightPin(event)?.target;
+        const targets = image ? [...new Set([event.target, image])].filter(element => element?.style) : [];
+        if (targets.length === penPanOverrides.length && targets.every((element, i) => element.style === penPanOverrides[i].style))
+            return;
+        restorePenPanning();
+        penPanOverrides = targets.map(({ style }) => ({
+            style,
+            value: style.getPropertyValue('touch-action'),
+            priority: style.getPropertyPriority('touch-action')
+        }));
+        for (const { style } of penPanOverrides) style.setProperty('touch-action', 'none', 'important');
+    }
+
     window.addEventListener('pointerdown', (event) => {
-        requestedDrag = false;
         blockOwnDrop = false;
-        heldPin = null;
+        nativePinDrag = false;
         clearTimeout(rightHoldTimer);
         copiedPinPage = false;
         heldRightPin = null;
-        rightLinkDrag = false;
-        if ((event.button !== 0 && event.button !== 2) || event.pointerType !== 'mouse') return;
-        if (event.button === 0) {
-            const image = findPin(event.target);
-            if (!image) return;
-            heldPin = { image, x: event.clientX, y: event.clientY };
-        } else armRightPin(event);
+        rightDrag = false;
+        restorePenPanning();
+        if (event.button === 2 || (event.pointerType === 'pen' && (event.buttons & 2))) armRightPin(event);
     }, true);
+
     function armRightPin(event) {
-        if (event.button !== 2 || event.shiftKey || heldRightPin || !window.chrome?.webview) return;
-        rightLinkDrag = false;
+        if (!(event.buttons & 2) && event.button !== 2) return;
+        if (event.shiftKey || heldRightPin || !window.chrome?.webview) return;
+        rightDrag = false;
         copiedPinPage = false;
         const pin = resolveRightPin(event);
         if (!pin) return;
-        heldRightPin = { ...pin, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+        heldRightPin = { ...pin, pointerId: event.pointerId, x: event.clientX, y: event.clientY, pen: event.pointerType === 'pen' };
+        if (heldRightPin.pen) preparePenPanning(event);
         try { pin.target.setPointerCapture?.(event.pointerId); } catch {}
         window.chrome.webview.postMessage({ action: 'prepare-pin-image-link', url: pin.url });
+        if (heldRightPin.pen) window.chrome.webview.postMessage({ action: 'prepare-pen-file', url: pin.target.currentSrc || pin.target.src });
         rightHoldTimer = setTimeout(() => {
             copiedPinPage = true;
-            clearPreview();
             window.chrome.webview.postMessage({ action: 'copy-pin-link', url: pin.url });
         }, 380);
     }
     window.addEventListener('mousedown', armRightPin, true);
     window.addEventListener('pointermove', (event) => {
-        const threshold = 6 / (window.devicePixelRatio || 1);
-        if (heldPin && (event.buttons & 1) &&
-            Math.hypot(event.clientX - heldPin.x, event.clientY - heldPin.y) >= threshold) {
-            startFileDrag(heldPin.image);
-        }
+        if (event.pointerType === 'pen' && (event.buttons & 2) && !rightDrag) armRightPin(event);
         followRightPin(event);
     }, true);
+
     function followRightPin(event) {
         if (!heldRightPin || !(event.buttons & 2)) return;
         const threshold = 4 / (window.devicePixelRatio || 1);
-        if (Math.hypot(event.clientX - heldRightPin.x, event.clientY - heldRightPin.y) >= threshold) startLinkDrag();
+        if (Math.hypot(event.clientX - heldRightPin.x, event.clientY - heldRightPin.y) >= threshold) startRightFileDrag();
     }
     window.addEventListener('mousemove', followRightPin, true);
-    window.addEventListener('pointerup', () => { clearTimeout(rightHoldTimer); heldPin = null; heldRightPin = null; blockOwnDrop = false; }, true);
+    function releasePenDrag(event) {
+        if (event.pointerType !== 'pen' || !penDrag) return;
+        penDrag = false;
+        window.chrome?.webview?.postMessage({ action: 'end-pen-drag' });
+    }
+    window.addEventListener('pointerup', (event) => {
+        releasePenDrag(event);
+        restorePenPanning();
+        clearTimeout(rightHoldTimer);
+        heldRightPin = null;
+        blockOwnDrop = false;
+    }, true);
     window.addEventListener('mouseup', (event) => {
         if (event.button === 2) { clearTimeout(rightHoldTimer); heldRightPin = null; }
     }, true);
-    window.addEventListener('pointercancel', () => { clearTimeout(rightHoldTimer); heldPin = null; heldRightPin = null; }, true);
-    window.addEventListener('blur', () => clearTimeout(rightHoldTimer));
-    window.addEventListener('pinpure-finish-file-drag', () => { blockOwnDrop = false; });
+    window.addEventListener('pointercancel', (event) => {
+        releasePenDrag(event);
+        if (event.pointerType !== 'mouse') restorePenPanning();
+        clearTimeout(rightHoldTimer);
+        heldRightPin = null;
+    }, true);
+    window.addEventListener('blur', () => {
+        clearTimeout(rightHoldTimer);
+        restorePenPanning();
+    });
+    window.addEventListener('pinpure-finish-file-drag', () => { blockOwnDrop = false; penDrag = false; });
     for (const name of ['dragenter', 'dragover', 'drop']) {
         window.addEventListener(name, (event) => {
-            if (!blockOwnDrop) return;
+            if (!blockOwnDrop && !nativePinDrag) return;
             event.stopImmediatePropagation();
             if (name === 'drop') event.preventDefault();
         }, true);
     }
     window.addEventListener('dragstart', (event) => {
-        if (heldRightPin || rightLinkDrag) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            startLinkDrag();
+        if (!heldRightPin && !rightDrag) {
+            // Let WebView2 start its normal drag, then block Pinterest's in-page drop target.
+            nativePinDrag = Boolean(findPin(event.target));
             return;
         }
-        const image = heldPin?.image || findPin(event.target);
-        if (!image || !window.chrome?.webview) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        startFileDrag(image);
+        startRightFileDrag();
     }, true);
-    window.addEventListener('click', (event) => {
-        if (!requestedDrag || event.button !== 0) return;
-        requestedDrag = false;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-    }, true);
+
+    window.addEventListener('dragend', () => { nativePinDrag = false; }, true);
 
     function hideScrollbars() {
         const style = document.createElement('style');
@@ -203,40 +225,11 @@
     if (document.documentElement) hideScrollbars();
     else document.addEventListener('DOMContentLoaded', hideScrollbars, { once: true });
 
-    function clearPreview() {
-        clearTimeout(timer);
-        preview?.remove();
-        preview = null;
-        active = null;
-    }
-
-    function showPreview(image) {
-        if (active !== image || !image.isConnected) return;
-        preview = document.createElement('img');
-        preview.id = 'pureref-pin-preview';
-        preview.src = image.currentSrc || image.src;
-        preview.alt = '';
-        preview.setAttribute('aria-hidden', 'true');
-        preview.style.cssText = 'position:fixed;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;z-index:2147483647;background:#18191b;border-radius:6px;pointer-events:none;';
-        document.documentElement.append(preview);
-    }
-
     document.addEventListener('pointerover', (event) => {
         const image = event.target;
-        if (!isPinImage(image) || image === active || image.getBoundingClientRect().width < 90) return;
+        if (!isPinImage(image) || image.getBoundingClientRect().width < 90) return;
         for (const element of [image, image.closest('a[title]')]) {
             if (element?.hasAttribute('title')) element.removeAttribute('title');
         }
-        clearPreview();
-        active = image;
-        timer = setTimeout(() => showPreview(image), 550);
     }, true);
-    document.addEventListener('pointerout', (event) => {
-        if (event.target === active) clearPreview();
-    }, true);
-    for (const name of ['pointerdown', 'wheel', 'scroll', 'dragstart', 'contextmenu']) {
-        document.addEventListener(name, clearPreview, { capture: true, passive: true });
-    }
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') clearPreview(); }, true);
-    window.addEventListener('blur', clearPreview);
 })();

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Rect = PinPure.PureRefDock.Rect;
 
@@ -12,6 +13,11 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
 {
     internal readonly record struct Target(int Id, nint Handle);
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(80) };
+    private TimeSpan? lastRender;
+    private (int X, int Y, int Left, int Top, int Right, int Bottom)? lastSlideFrame;
+    private (int X, int Y, int W, int H)? shadePosition;
+    private (Side Direction, double From, double To, long Started, double Duration)? slide;
+    private Window? slideShade;
     private PureRefDock.LocationWatcher? watcher;
     private Target? target;
     private DateTime? missingSince;
@@ -25,9 +31,11 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
     public Side? ActualSide { get; private set; }
     public Side[] Available { get; private set; } = [];
     public bool Collapsed { get; set; } = true;
+    public int SlideDuration { get; set; } = 140;
     public double PanelWidth { get; set; } = 312;
     public double PanelHeight { get; set; } = 260;
     public double? SideHeight { get; set; }
+    public double SideTopOffset { get; set; }
     public double? HorizontalWidth { get; set; }
 
     public static Target? FindTarget(string? path = null)
@@ -58,6 +66,126 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
         Refresh();
     }
 
+    public void Open()
+    {
+        Collapsed = false;
+        StopSlide();
+        Refresh();
+    }
+
+    public void Toggle()
+    {
+        double from = slide.HasValue ? SlideProgress() : Collapsed ? 0 : 1;
+        Collapsed = !Collapsed;
+        if (SlideDuration > 0 && SystemParameters.ClientAreaAnimation && ActualSide is { } side)
+        {
+            double to = Collapsed ? 0 : 1;
+            if (!slide.HasValue) CompositionTarget.Rendering += RenderSlide;
+            slide = (side, from, to, Stopwatch.GetTimestamp(), Math.Max(1, SlideDuration * Math.Abs(to - from)));
+        }
+        else StopSlide();
+        Refresh();
+    }
+
+    private double SlideProgress()
+    {
+        if (slide is not { } current) return Collapsed ? 0 : 1;
+        double time = Math.Min(1, Stopwatch.GetElapsedTime(current.Started).TotalMilliseconds / current.Duration);
+        double eased = time * time * (3 - 2 * time);
+        return current.From + (current.To - current.From) * eased;
+    }
+
+    private void RenderSlide(object? sender, EventArgs args)
+    {
+        if (args is RenderingEventArgs frame)
+        {
+            if (lastRender == frame.RenderingTime) return;
+            lastRender = frame.RenderingTime;
+        }
+        if (slide is not { } current) return;
+        if (Stopwatch.GetElapsedTime(current.Started).TotalMilliseconds >= current.Duration || !ApplySlideFrame())
+        {
+            if (Collapsed) panel.Hide();
+            StopSlide();
+            Refresh();
+        }
+    }
+
+    private bool ApplySlideFrame()
+    {
+        if (slide is not { } current || panelPosition is not { } box) return false;
+        var (x, y, width, height) = box;
+        double progress = SlideProgress();
+        int hiddenWidth = width - Math.Max(1, (int)Math.Round(width * progress));
+        int hiddenHeight = height - Math.Max(1, (int)Math.Round(height * progress));
+        // Move the HWND and clip the part that would cross the PureRef edge.
+        // WebView2 keeps its full size throughout the transition.
+        var (dx, dy, left, top, right, bottom) = current.Direction switch
+        {
+            Side.Left => (hiddenWidth, 0, 0, 0, width - hiddenWidth, height),
+            Side.Right => (-hiddenWidth, 0, hiddenWidth, 0, width, height),
+            Side.Up => (0, hiddenHeight, 0, 0, width, height - hiddenHeight),
+            _ => (0, -hiddenHeight, 0, hiddenHeight, width, height)
+        };
+        var frame = (X: x + dx, Y: y + dy, Left: left, Top: top, Right: right, Bottom: bottom);
+        if (frame != lastSlideFrame)
+        {
+            var handle = PanelHandle;
+            if (!PureRefDock.ClipWindow(handle, left, top, right, bottom) ||
+                !PureRefDock.SetWindowPos(handle, 0, frame.X, frame.Y, 0, 0, 0x0015)) return false;
+            lastSlideFrame = frame;
+        }
+        if (panel.IsVisible)
+            ShadeSlide(frame.X + left, frame.Y + top, right - left, bottom - top, Math.Round((1 - progress) * 255) / 255);
+        return true;
+    }
+
+    private void StopSlide()
+    {
+        if (!slide.HasValue) return;
+        slide = null;
+        CompositionTarget.Rendering -= RenderSlide;
+        lastRender = null;
+        lastSlideFrame = null;
+        shadePosition = null;
+        if (panelPosition is { } box)
+            PureRefDock.SetWindowPos(PanelHandle, 0, box.Item1, box.Item2, 0, 0, 0x0015);
+        PureRefDock.ClearWindowClip(PanelHandle);
+        slideShade?.Hide();
+    }
+
+    internal double SlideShadeOpacity => slideShade?.IsVisible == true ? slideShade.Opacity : 0;
+
+    private void ShadeSlide(int x, int y, int width, int height, double opacity)
+    {
+        if (slideShade == null)
+        {
+            slideShade = new Window
+            {
+                WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true,
+                ShowInTaskbar = false, ShowActivated = false, Focusable = false, Background = panel.Background,
+                Left = -32000, Top = -32000, Width = 1, Height = 1
+            };
+            slideShade.SourceInitialized += (_, _) =>
+                PureRefDock.MakeDragLabelClickThrough(new WindowInteropHelper(slideShade).Handle);
+        }
+
+        if (!slideShade.IsVisible)
+        {
+            slideShade.Opacity = 0;
+            slideShade.Owner = panel;
+            slideShade.Show();
+        }
+        var box = (x, y, width, height);
+        if (shadePosition != box)
+        {
+            var handle = new WindowInteropHelper(slideShade).Handle;
+            if (PureRefDock.SetWindowPos(handle, 0, x, y, width, height, 0x0014))
+                shadePosition = box;
+        }
+        if (slideShade.Opacity != opacity) slideShade.Opacity = opacity;
+    }
+
     public void Cycle()
     {
         if (Available.Length < 2) return;
@@ -76,10 +204,11 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
     public static bool Horizontal(Side side) => side is Side.Up or Side.Down;
 
     public static (int, int, int, int) MeasurePanel(Rect b, Rect a, Side side, double dpi,
-        double width, double height, double? sideHeight, double? horizontalWidth)
+        double width, double height, double? sideHeight, double? horizontalWidth, double sideTopOffset = 0)
     {
         int left = Math.Clamp(b.Left, a.Left, a.Right - 1);
         int top = Math.Clamp(b.Top, a.Top, a.Bottom - 1);
+        if (!Horizontal(side)) top += (int)(sideTopOffset * dpi);
         int w = Horizontal(side) ? (int)(horizontalWidth * dpi ?? Math.Max(180 * dpi, Math.Min(a.Right, b.Right) - left))
             : Math.Min((int)(width * dpi), Space(b, a, side));
         int h = Horizontal(side) ? Math.Min((int)(height * dpi), Space(b, a, side))
@@ -130,18 +259,20 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
         int h = (int)(controls.Height * dpi);
         var tab = (Math.Max(area.Left, Math.Min(area.Right - w, bounds.Right)),
                    Math.Max(area.Top, Math.Min(area.Bottom - h, bounds.Top)), w, h);
-        if (!controls.IsVisible)
+        bool showControls = !controls.IsVisible;
+        if (showControls)
         {
             controls.Opacity = 0;
             controls.Show();
             controlPosition = null;
         }
         Position(ControlsHandle, tab, ref controlPosition, resize: false);
-        controls.Opacity = 1;
+        if (showControls) controls.Opacity = 1;
 
         Available = Enum.GetValues<Side>().Where(side => Space(bounds, area, side) >= (int)((Horizontal(side) ? 120 : 180) * dpi)).ToArray();
         ActualSide = Available.Contains(preferred) ? preferred : Available.Length > 0 ? Available[0] : null;
-        var visibleSide = Collapsed ? null : ActualSide;
+        if (slide is { } currentSlide && currentSlide.Direction != ActualSide) StopSlide();
+        var visibleSide = Collapsed && !slide.HasValue ? null : ActualSide;
         updateUi(visibleSide, Available.Length > 0);
         if (visibleSide is not { } direction)
         {
@@ -151,9 +282,20 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
             return;
         }
 
-        var position = MeasurePanel(bounds, area, direction, dpi, PanelWidth, PanelHeight, SideHeight, HorizontalWidth);
+        var position = MeasurePanel(bounds, area, direction, dpi, PanelWidth, PanelHeight, SideHeight, HorizontalWidth, SideTopOffset);
+        if (position != panelPosition) lastSlideFrame = null;
         Position(PanelHandle, position, ref panelPosition);
-        if (!panel.IsVisible) panel.Show();
+        if (slide.HasValue && !lastSlideFrame.HasValue && !ApplySlideFrame())
+        {
+            if (Collapsed) panel.Hide();
+            StopSlide();
+            if (Collapsed) { Refresh(); return; }
+        }
+        if (!panel.IsVisible && !Collapsed)
+        {
+            panel.Show();
+            if (slide.HasValue) ApplySlideFrame();
+        }
         FollowTopmost(live.Handle, PanelHandle);
     }
 
@@ -168,6 +310,7 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
     {
         controls.Hide();
         panel.Hide();
+        StopSlide();
         ActualSide = null;
         Available = [];
         panelPosition = null;
@@ -204,6 +347,8 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
     {
         disposed = true;
         timer.Stop();
+        StopSlide();
+        if (slideShade?.IsLoaded == true) slideShade.Close();
         watcher?.Dispose();
     }
 }

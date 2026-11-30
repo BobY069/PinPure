@@ -26,7 +26,11 @@ internal sealed class PinTransfer : IDisposable
     private readonly Dictionary<string, Task<Uri>> probes = new();
     private Window? label;
     private bool downloading, pendingRight, disposed;
+    private const int LinkDragButton = 1, FileDragButton = 2;
     private int dragButton;
+    private int penGeneration;
+    private (Uri Address, Task<byte[]> Download)? penPreload;
+    private bool draggingWithPen;
 
     public PinTransfer(Window window, BrowserController browser, string images, Action<string> status)
     {
@@ -38,19 +42,19 @@ internal sealed class PinTransfer : IDisposable
         window.QueryContinueDrag += (_, e) =>
         {
             if (dragButton == 0) return;
-            bool held = dragButton == 2 ? PureRefDock.IsRightButtonDown() : PureRefDock.IsLeftButtonDown();
+            bool held = draggingWithPen ? PenButtonHeld(e.KeyStates) : MouseButtonHeld(dragButton);
             e.Action = e.EscapePressed ? DragAction.Cancel : held ? DragAction.Continue : DragAction.Drop;
             e.Handled = true;
         };
         cursor.Tick += (_, _) =>
         {
             if (label?.IsVisible != true) return;
-            if (PureRefDock.IsRightButtonDown()) PureRefDock.MoveDragLabel(new WindowInteropHelper(label).Handle);
+            if (draggingWithPen || MouseButtonHeld(dragButton == LinkDragButton ? LinkDragButton : 2)) PureRefDock.MoveDragLabel(new WindowInteropHelper(label).Handle);
             else { cursor.Stop(); label.Hide(); }
         };
         window.GiveFeedback += (_, _) =>
         {
-            if (dragButton == 2 && label?.IsVisible == true)
+            if (dragButton == LinkDragButton && label?.IsVisible == true)
                 PureRefDock.MoveDragLabel(new WindowInteropHelper(label).Handle);
         };
     }
@@ -75,16 +79,26 @@ internal sealed class PinTransfer : IDisposable
         try
         {
             using var payload = JsonDocument.Parse(json);
-            if (payload.RootElement.ValueKind != JsonValueKind.Object ||
-                !payload.RootElement.TryGetProperty("url", out var address) || address.ValueKind != JsonValueKind.String ||
-                !payload.RootElement.TryGetProperty("action", out var action) || action.ValueKind != JsonValueKind.String ||
-                PinUri(address.GetString()) is not { } uri) return;
-            switch (action.GetString())
+            var message = payload.RootElement;
+            if (message.ValueKind != JsonValueKind.Object ||
+                !message.TryGetProperty("action", out var action) || action.ValueKind != JsonValueKind.String) return;
+            string? kind = action.GetString();
+            if (kind == "end-pen-drag")
             {
-                case "drag-pin-file": await DownloadAndDrag(uri); break;
+                penGeneration++;
+                return;
+            }
+            if (!message.TryGetProperty("url", out var address) || address.ValueKind != JsonValueKind.String ||
+                PinUri(address.GetString()) is not { } uri) return;
+            bool pen = message.TryGetProperty("pen", out var input) && input.ValueKind == JsonValueKind.True;
+            int? gesture = pen && kind is "drag-pin-file" or "drag-pin-image-link" ? ++penGeneration : null;
+            switch (kind)
+            {
+                case "prepare-pen-file": await PreloadPenFile(uri); break;
+                case "drag-pin-file": await DownloadAndDrag(uri, gesture); break;
                 case "prepare-pin-image-link": await PreferOriginal(uri); break;
                 case "copy-pin-link": await CopyOrDrag(uri, false); break;
-                case "drag-pin-image-link": await CopyOrDrag(uri, true); break;
+                case "drag-pin-image-link": await CopyOrDrag(uri, true, gesture); break;
             }
         }
         catch (Exception) when (disposed) { }
@@ -117,7 +131,7 @@ internal sealed class PinTransfer : IDisposable
         return preview;
     }
 
-    private async Task CopyOrDrag(Uri preview, bool drag)
+    private async Task CopyOrDrag(Uri preview, bool drag, int? penGesture = null)
     {
         if (drag && (pendingRight || dragButton != 0)) return;
         if (drag) pendingRight = true;
@@ -125,7 +139,7 @@ internal sealed class PinTransfer : IDisposable
         {
             string url = (await PreferOriginal(preview)).AbsoluteUri;
             if (disposed) return;
-            if (!drag || !window.IsVisible || !PureRefDock.IsRightButtonDown())
+            if (!drag || !window.IsVisible || !CanStartDrag(LinkDragButton, penGesture))
             {
                 Clipboard.SetText(url);
                 status("Pinterest image link copied.");
@@ -133,7 +147,7 @@ internal sealed class PinTransfer : IDisposable
                 return;
             }
             ShowLabel(url);
-            Drag(LinkDrop(url), 2, DragDropEffects.Copy | DragDropEffects.Link);
+            Drag(LinkDrop(url), LinkDragButton, DragDropEffects.Copy | DragDropEffects.Link, penGesture.HasValue);
         }
         finally
         {
@@ -169,19 +183,32 @@ internal sealed class PinTransfer : IDisposable
         cursor.Start();
     }
 
-    private async Task DownloadAndDrag(Uri uri)
+    private async Task PreloadPenFile(Uri address)
     {
-        if (downloading || dragButton != 0 || !PureRefDock.IsLeftButtonDown()) return;
+        var download = http.GetByteArrayAsync(address, lifetime.Token);
+        penPreload = (address, download);
+        try { await download; }
+        catch (HttpRequestException) { }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task DownloadAndDrag(Uri uri, int? penGesture)
+    {
+        if (downloading || dragButton != 0 || !CanStartDrag(FileDragButton, penGesture)) return;
         downloading = true;
         string? file = null;
         try
         {
-            byte[] bytes = await http.GetByteArrayAsync(uri, lifetime.Token);
-            if (disposed || !window.IsVisible || !PureRefDock.IsLeftButtonDown() || dragButton != 0) return;
+            var preload = penGesture.HasValue ? penPreload : null;
+            if (penGesture.HasValue) penPreload = null;
+            byte[] bytes = await (preload is { } staged && staged.Address == uri
+                ? staged.Download
+                : http.GetByteArrayAsync(uri, lifetime.Token));
+            if (disposed || !window.IsVisible || !CanStartDrag(FileDragButton, penGesture) || dragButton != 0) return;
             using var stream = new MemoryStream(bytes, writable: false);
             var bitmap = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand).Frames[0];
             file = Save(bitmap);
-            if (PureRefDock.IsLeftButtonDown() && DragFile(file, 1) != DragDropEffects.None) file = null;
+            if (CanStartDrag(FileDragButton, penGesture) && DragFile(file, FileDragButton, penGesture.HasValue) != DragDropEffects.None) file = null;
         }
         catch (Exception) when (disposed) { }
         catch (Exception) { status("Could not drag the pin. Copy the image and use Stage copied image."); }
@@ -205,14 +232,24 @@ internal sealed class PinTransfer : IDisposable
         return path;
     }
 
-    public DragDropEffects DragFile(string path, int button = 0) =>
-        Drag(new DataObject(DataFormats.FileDrop, new[] { path }), button, DragDropEffects.Copy);
+    private bool CanStartDrag(int button, int? penGesture) =>
+        penGesture.HasValue ? penGesture == penGeneration : MouseButtonHeld(button);
 
-    private DragDropEffects Drag(DataObject data, int button, DragDropEffects effects)
+    private static bool MouseButtonHeld(int button) =>
+        button == 2 ? PureRefDock.IsRightButtonDown() : PureRefDock.IsLeftButtonDown();
+
+    internal static bool PenButtonHeld(DragDropKeyStates keys) =>
+        (keys & (DragDropKeyStates.LeftMouseButton | DragDropKeyStates.RightMouseButton)) != 0;
+
+    public DragDropEffects DragFile(string path, int button = 0, bool pen = false) =>
+        Drag(new DataObject(DataFormats.FileDrop, new[] { path }), button, DragDropEffects.Copy, pen);
+
+    private DragDropEffects Drag(DataObject data, int button, DragDropEffects effects, bool pen)
     {
         dragButton = button;
+        draggingWithPen = pen;
         try { return DragDrop.DoDragDrop(window, data, effects); }
-        finally { dragButton = 0; }
+        finally { dragButton = 0; draggingWithPen = false; }
     }
 
     private Task FinishGesture() => browser.Execute("window.dispatchEvent(new Event('pinpure-finish-file-drag'));");

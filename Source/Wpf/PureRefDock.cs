@@ -49,6 +49,24 @@ internal static class PureRefDock {
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int size);
 
+    [DllImport("gdi32.dll")] private static extern nint CreateRectRgn(int left, int top, int right, int bottom);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint handle);
+    [DllImport("user32.dll")] private static extern int SetWindowRgn(nint window, nint region, bool redraw);
+
+    internal static bool ClipWindow(nint window, int left, int top, int right, int bottom)
+    {
+        nint region = CreateRectRgn(left, top, right, bottom);
+        if (region == 0) return false;
+        if (SetWindowRgn(window, region, true) != 0) return true;
+        DeleteObject(region);
+        return false;
+    }
+
+    internal static void ClearWindowClip(nint window)
+    {
+        if (window != 0) SetWindowRgn(window, 0, true);
+    }
+
     public static IntPtr Find(uint targetPid) {
         IntPtr best = IntPtr.Zero;
         long area = 0;

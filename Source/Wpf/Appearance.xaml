@@ -1,0 +1,28 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Title="Appearance" Width="290" SizeToContent="Height" WindowStyle="None"
+        AllowsTransparency="True" ResizeMode="NoResize" Background="Transparent"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Segoe UI">
+  <Border Background="#20242A" BorderBrush="#414955" BorderThickness="1" CornerRadius="12" Padding="12">
+    <StackPanel>
+      <TextBlock Text="Appearance" FontSize="14" FontWeight="SemiBold" Foreground="#E8E9EC" Margin="0,0,0,12"/>
+      <CheckBox Name="Fade" Content="Fade idle buttons" Foreground="#E8E9EC"/>
+      <TextBlock Foreground="#E8E9EC" Margin="0,8,0,2">
+        <Run Text="Fade delay "/><Run Text="{Binding ElementName=FadeDelay, Path=Value, Mode=OneWay}"/><Run Text=" s"/>
+      </TextBlock>
+      <Slider Name="FadeDelay" Minimum="1" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding ElementName=Fade, Path=IsChecked}"/>
+      <TextBlock Foreground="#E8E9EC" Margin="0,8,0,2">
+        <Run Text="Faded opacity "/><Run Text="{Binding ElementName=FadeOpacity, Path=Value, Mode=OneWay}"/><Run Text="%"/>
+      </TextBlock>
+      <Slider Name="FadeOpacity" Minimum="5" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding ElementName=Fade, Path=IsChecked}"/>
+      <TextBlock Foreground="#E8E9EC" Margin="0,8,0,2">
+        <Run Text="Sidebar slide duration "/><Run Text="{Binding ElementName=SlideDuration, Path=Value, Mode=OneWay}"/><Run Text=" ms"/>
+      </TextBlock>
+      <Slider Name="SlideDuration" Minimum="0" Maximum="350" TickFrequency="10" IsSnapToTickEnabled="True"/>
+      <TextBlock Text="Set to 0 for instant open and close." Foreground="#AAB6C6" FontSize="11"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <Button Name="CancelAppearance" Content="Cancel" IsCancel="True"/>
+        <Button Name="SaveAppearance" Content="Save" IsDefault="True"/>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

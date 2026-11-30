@@ -7,7 +7,7 @@ Browse Pinterest and other reference sites beside your PureRef board. Drag image
 
 ## Setup
 
-1. Download `PinPure.exe` from the [latest release](https://github.com/BobY069/PinPure/releases/tag/v0.2.0-beta).
+1. Download `PinPure.exe` from the [latest release](https://github.com/BobY069/PinPure/releases/latest).
 2. Install [PureRef](https://www.pureref.com/), the [.NET 8 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0), and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 3. Open `PinPure.exe`. If prompted, select `PureRef.exe`.
 4. Click **+** next to PureRef to open the sidebar.
@@ -15,9 +15,11 @@ Browse Pinterest and other reference sites beside your PureRef board. Drag image
 ## Controls
 
 - Click **+ / −** to show or hide the sidebar. Right-click it to move the sidebar. Hold **Shift** and right-click it for settings, websites, and shortcuts.
-- Left-drag a Pinterest image into PureRef or an open Photoshop document.
-- Right-click an image to copy its direct URL, or hold right-click and drag it into PureRef.
-- Click **×** to close PinPure.
+- Left-drag a Pinterest image with the default browser gesture.
+- Right-drag a Pinterest image to drop a PNG into PureRef or an open Photoshop document. Right-click to copy its image URL.
+- Resize the sidebar from either outer corner. Click **×** to close PinPure.
+
+Use **Appearance** in the options menu to adjust the button fade and sidebar slide speed.
 
 [Build and test guide](Source/Wpf/README.md)
 

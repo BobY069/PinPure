@@ -44,6 +44,7 @@ internal sealed class FloatingControls
         var auto = Item("Open with PureRef", null, check: true);
         auto.Click += (_, _) => Guard(() => SetAutoOpen(auto));
         var browse = Item("Browse for PureRef...", Browse);
+        Item("Appearance...", Appearance);
         Item("About", About);
         Item("Close sidebar", panel.Close);
         Menu.Opened += (_, _) =>
@@ -262,9 +263,32 @@ internal sealed class FloatingControls
     private async Task SelectWebsite(Uri uri)
     {
         if (dock.Available.Length == 0) return;
-        dock.Collapsed = false;
-        await browser.Navigate(uri);
-        dock.Refresh();
+        var navigation = browser.Navigate(uri);
+        dock.Open();
+        await navigation;
+    }
+
+    private void Appearance()
+    {
+        var dialog = UiAssets.Dialog("Appearance.xaml");
+        dialog.Owner = owner;
+        var fade = (CheckBox)dialog.FindName("Fade");
+        var delay = (Slider)dialog.FindName("FadeDelay");
+        var opacity = (Slider)dialog.FindName("FadeOpacity");
+        var slide = (Slider)dialog.FindName("SlideDuration");
+        var save = (Button)dialog.FindName("SaveAppearance");
+        ((Button)dialog.FindName("CancelAppearance")).Style = buttonStyle;
+        save.Style = buttonStyle;
+        var current = settings.LoadAppearance();
+        fade.IsChecked = current.Fade;
+        delay.Value = current.FadeDelay;
+        opacity.Value = current.FadeOpacity;
+        slide.Value = current.SlideDuration;
+        save.Click += (_, _) => dialog.DialogResult = true;
+        if (dialog.ShowDialog() != true) return;
+        var updated = new AppearanceSettings(fade.IsChecked == true, (int)delay.Value, (int)opacity.Value, (int)slide.Value);
+        settings.SaveAppearance(updated);
+        panel.ApplyAppearance(updated);
     }
 
     private void About()

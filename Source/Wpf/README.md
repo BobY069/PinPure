@@ -2,12 +2,12 @@
 
 PureRef and Microsoft Edge WebView2 Runtime are installed separately.
 
-## Build v0.2.0-beta
+## Build v0.2.1
 
 Use the .NET 8 SDK on Windows. From the repository root, run:
 
 ~~~powershell
-dotnet publish Source/Wpf/PinPure.csproj -c Release -o Wpf-Packages/v0.2.0-beta
+dotnet publish Source/Wpf/PinPure.csproj -c Release -o Wpf-Packages/v0.2.1
 ~~~
 
 The only release asset is the framework-dependent Windows x64 PinPure.exe. Install the [.NET 8 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/8.0), PureRef, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The app uses the existing settings and browser profile in %LOCALAPPDATA%\PureRefPinterest. PowerShell is used only by optional test scripts.
@@ -36,7 +36,7 @@ The optional audit uses a stand-in PureRef window and records native process-cre
 Run from an interactive Windows desktop with WebView2 Runtime installed.
 
 ```powershell
-powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "Source/Wpf/Test Wpf.ps1" -Candidate "Wpf-Packages/v0.2.0-beta/PinPure.exe"
+powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "Source/Wpf/Test Wpf.ps1" -Candidate "Wpf-Packages/v0.2.1/PinPure.exe"
 ```
 
 The test uses a stand-in PureRef window, an isolated profile, and offline WebView2 content. It reports launch timing, average host CPU, and host working set.

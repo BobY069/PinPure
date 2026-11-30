@@ -18,12 +18,12 @@ internal static class Program
                 _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 return ParityCheck.Compare(int.Parse(pid), profile, report);
             }
-            var settings = new SettingsStore(SettingsStore.DefaultRoot);
+            var settings = SettingsStore.ForRuntime();
             if (args is ["--watch"] or ["--watch-active"]) return AutoLaunch.Watch(settings, args[0] == "--watch-active");
             bool fromWatcher = args is ["--from-watcher"];
             if (fromWatcher && !settings.AutoOpen) return 0;
 
-            using var instance = new Mutex(false, SettingsStore.CompanionMutex, out bool first);
+            using var instance = new Mutex(false, settings.CompanionMutex, out bool first);
             if (!first) return 0;
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             PureRefDock.SetCurrentProcessExplicitAppUserModelID("PureRefPinterest.Companion");
@@ -33,10 +33,10 @@ internal static class Program
                 string? path = settings.PureRefPath ?? FindPureRef() ?? BrowseForPureRef();
                 if (path == null) return 0;
                 settings.SavePureRef(path);
-                if (!PureRefIsRunning(path)) Launch(path)?.Dispose();
+                if (!PureRefIsRunning(path)) LaunchExecutable(path)?.Dispose();
                 if (settings.AutoOpen)
                 {
-                    try { if (AutoLaunch.Install()) AutoLaunch.StartWatcher(); }
+                    try { if (AutoLaunch.Install(settings)) AutoLaunch.StartWatcher(); }
                     catch (Exception error) { Trace.TraceWarning("Could not start the PureRef watcher. {0}", error.Message); }
                 }
             }
@@ -51,6 +51,9 @@ internal static class Program
             return 1;
         }
     }
+
+    internal static Process? LaunchExecutable(string path, string arguments = "") =>
+        Process.Start(new ProcessStartInfo(path, arguments) { UseShellExecute = false });
 
     internal static Process? Launch(string path, string arguments = "") =>
         Process.Start(new ProcessStartInfo(path, arguments) { UseShellExecute = true });

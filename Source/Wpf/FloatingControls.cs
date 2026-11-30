@@ -49,7 +49,7 @@ internal sealed class FloatingControls
         Menu.Opened += (_, _) =>
         {
             cycle.IsEnabled = dock.Available.Length > 1;
-            auto.IsChecked = settings.AutoOpen && AutoLaunch.IsInstalled();
+            auto.IsChecked = settings.AutoOpen && AutoLaunch.IsInstalled(settings);
             browse.ToolTip = settings.PureRefPath;
         };
 
@@ -94,7 +94,7 @@ internal sealed class FloatingControls
     {
         if (Program.BrowseForPureRef(owner, settings.PureRefPath) is not { } path) return;
         settings.SavePureRef(path);
-        if (settings.AutoOpen && AutoLaunch.Install()) AutoLaunch.StartWatcher();
+        if (settings.AutoOpen && AutoLaunch.Install(settings)) AutoLaunch.StartWatcher();
     }
 
     private void SetAutoOpen(MenuItem option)
@@ -104,17 +104,17 @@ internal sealed class FloatingControls
             if (option.IsChecked)
             {
                 if (settings.PureRefPath == null) settings.SetAutoOpen(true);
-                AutoLaunch.Install(replaceExisting: true);
+                AutoLaunch.Install(settings, replaceExisting: true);
                 settings.SetAutoOpen(true);
                 AutoLaunch.StartWatcher();
             }
             else
             {
                 settings.SetAutoOpen(false);
-                AutoLaunch.Uninstall();
+                AutoLaunch.Uninstall(settings);
             }
         }
-        finally { option.IsChecked = settings.AutoOpen && AutoLaunch.IsInstalled(); }
+        finally { option.IsChecked = settings.AutoOpen && AutoLaunch.IsInstalled(settings); }
     }
 
     private void AddShortcut()

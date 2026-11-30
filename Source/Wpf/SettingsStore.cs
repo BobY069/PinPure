@@ -5,7 +5,29 @@ namespace PinPure;
 
 internal sealed class SettingsStore(string root)
 {
-    public const string CompanionMutex = @"Local\PureRefPinterest.Companion";
+    private string? IsolationId { get; init; }
+    public string CompanionMutex => @"Local\PureRefPinterest.Companion" + IsolationId;
+    public string WatcherMutex => @"Local\PureRefPinterest.PortableWatcher" + IsolationId;
+    public string StartupLink => Path.Combine(
+        IsolationId == null ? Environment.GetFolderPath(Environment.SpecialFolder.Startup) : root,
+        "PureRef Pinterest Portable Auto-start.lnk");
+
+    public static SettingsStore ForRuntime()
+    {
+        var preview = Environment.GetEnvironmentVariable("PINPURE_PREVIEW_PROFILE");
+        if (string.IsNullOrWhiteSpace(preview))
+        {
+            if (!File.Exists(Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory, "PinPure.preview"))) return new SettingsStore(DefaultRoot);
+            preview = DefaultRoot + ".WpfPreview";
+        }
+
+        var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(preview));
+        if (string.Equals(fullPath, DefaultRoot, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Use a separate folder for a PinPure preview profile.");
+        Directory.CreateDirectory(fullPath);
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(fullPath.ToUpperInvariant()));
+        return new SettingsStore(fullPath) { IsolationId = "." + Convert.ToHexString(hash.AsSpan(0, 12)) };
+    }
     public static string DefaultRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PureRefPinterest");
     public string BrowserProfile => Path.Combine(root, "Browser");
     public string Images => Path.Combine(root, "Images");

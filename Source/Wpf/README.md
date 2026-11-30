@@ -12,6 +12,25 @@ dotnet publish Source/Wpf/PinPure.csproj -c Release --self-contained true -p:Pub
 
 The resulting EXE is at `Source/Wpf/bin/Release/net8.0-windows/win-x64/publish/PinPure.exe`. A regular launch uses the existing `%LOCALAPPDATA%\PureRefPinterest` settings and browser profile. Close the beta companion before opening the candidate with this shared profile. If a startup shortcut already points to the beta, launching the candidate leaves that shortcut in place. Turning on **Open with PureRef** in the candidate explicitly switches the shortcut to the candidate.
 
+## Run the isolated preview
+
+Publish to a separate folder and add the preview marker.
+
+```powershell
+dotnet publish Source/Wpf/PinPure.csproj -c Release --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:DebugType=None -o Wpf-Preview
+New-Item -ItemType File -Force Wpf-Preview/PinPure.preview
+```
+
+Double-click `Wpf-Preview/PinPure.exe`. Keep `PinPure.preview` beside the EXE. The preview uses its own settings and browser session. Its startup shortcut stays inside the preview profile, so it can follow PureRef during the current Windows session without registering itself for the next sign-in.
+
+## Audit runtime processes
+
+```powershell
+powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "Source/Wpf/Audit Runtime.ps1" -Candidate "Wpf-Preview/PinPure.exe"
+```
+
+The optional audit uses a stand-in PureRef window and records native process-creation events. It checks manual startup, the generated Startup shortcut, the watcher opening the companion, and startup of the offline WebView2 test. The EXE needs PureRef and WebView2. Custom shortcuts use Windows file associations, so choosing an external script can launch its configured interpreter.
+
 ## Compare with the beta
 
 Run from an interactive Windows desktop with WebView2 Runtime installed.

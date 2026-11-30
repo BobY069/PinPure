@@ -21,6 +21,19 @@ PinPure uses its own browser profile. Sign in inside the sidebar if you want it 
 
 **Open with PureRef** is enabled by default once PinPure has a valid PureRef path. You can turn it off in options. For Thai instructions, see [อ่านหน่อยยย.txt](./อ่านหน่อยยย.txt).
 
+## Drag images from Pinterest
+
+These controls describe the latest local build. The linked `v0.1.0-beta` download is an earlier build.
+
+| On a Pinterest image | Action |
+| --- | --- |
+| Left-drag | Drop an image file into PureRef or onto an open Photoshop document |
+| Right-click | Copy the direct image URL |
+| Hold the right mouse button and drag into PureRef | Import a single image by its URL. The URL appears beside the cursor during the drag |
+| Shift + right-click | Open the browser’s image menu |
+
+For right-click and right-drag, PinPure uses the original-size image when available and falls back to the largest preview it finds. Pinterest’s logos and share icons are skipped.
+
 ## Build on Windows
 
 From the repository root, run the following in Windows PowerShell. The build uses the Windows .NET Framework C# compiler and outputs `PinPure.exe` at the root.

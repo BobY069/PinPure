@@ -1,9 +1,0 @@
-<Project>
-  <PropertyGroup>
-    <PublishSingleFile>true</PublishSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
-    <PublishTrimmed>false</PublishTrimmed>
-    <DebugType>None</DebugType>
-  </PropertyGroup>
-</Project>

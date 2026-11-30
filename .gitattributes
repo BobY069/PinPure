@@ -1,0 +1,6 @@
+# Optional, hand-written test tooling is outside the application language breakdown.
+"/Source/Wpf/Audit Runtime.ps1" -linguist-detectable
+"/Source/Wpf/Test Wpf.ps1" -linguist-detectable
+
+# Bundled Microsoft WebView2 SDK binaries and notices.
+/Source/webview2/** linguist-vendored

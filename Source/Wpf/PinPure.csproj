@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Remove="About.xaml;Website.xaml;DragLabel.xaml" />
+    <Resource Include="About.xaml;Website.xaml;DragLabel.xaml;Pinterest.js" />
+    <Resource Include="../About.png" Link="About.png" />
+    <Reference Include="Microsoft.Web.WebView2.Core" HintPath="../webview2/Microsoft.Web.WebView2.Core.dll" />
+    <Reference Include="Microsoft.Web.WebView2.Wpf" HintPath="../webview2/Microsoft.Web.WebView2.Wpf.dll" />
+    <Content Include="../webview2/WebView2Loader.dll" Link="WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../webview2/LICENSE.txt;../webview2/NOTICE.txt" />
+  </ItemGroup>
+</Project>

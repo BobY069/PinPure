@@ -1,0 +1,22 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Title="Add website" Width="302" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" Foreground="#E8E9EC" FontFamily="Segoe UI">
+  <Border Background="#20242A" BorderBrush="#414955" BorderThickness="1" CornerRadius="12" Padding="12">
+    <StackPanel>
+      <DockPanel Margin="0,0,0,10">
+        <Button Name="CancelWebsite" DockPanel.Dock="Right" Width="22" Height="22" Content="&#x00D7;"
+                IsCancel="True" ToolTip="Close" AutomationProperties.Name="Close"/>
+        <TextBlock Text="Add website" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Label Target="{Binding ElementName=WebsiteAddress}" Padding="0,0,0,4" FontSize="11"
+             Foreground="#AAB6C6" Content="Website address"/>
+      <TextBox Name="WebsiteAddress" Padding="8,5" Background="#14171C" Foreground="#E8E9EC"
+               BorderBrush="#53647B" BorderThickness="1" CaretBrush="#E8E9EC"/>
+      <TextBlock Name="WebsiteError" Foreground="#FFA4A4" FontSize="11" Margin="0,6,0,0"
+                 TextWrapping="Wrap" Visibility="Collapsed"/>
+      <Button Name="ConfirmWebsite" HorizontalAlignment="Right" Margin="0,9,0,0" Padding="12,5"
+              Background="#304765" Content="Add" IsDefault="True"/>
+    </StackPanel>
+  </Border>
+</Window>

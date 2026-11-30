@@ -1,0 +1,33 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Title="About" Width="260" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" Foreground="#E8E9EC" FontFamily="Segoe UI">
+  <Border Background="#20242A" BorderBrush="#414955" BorderThickness="1" CornerRadius="14" Padding="13">
+    <StackPanel>
+      <Button Name="CloseAbout" HorizontalAlignment="Right" Width="22" Height="22"
+              Content="&#x00D7;" IsCancel="True" ToolTip="Close" AutomationProperties.Name="Close"/>
+      <Border Width="100" Height="100" Background="#171A20" CornerRadius="14" HorizontalAlignment="Center">
+        <Image Name="AboutPicture" Stretch="Uniform" Margin="7" AutomationProperties.Name="Mascot artwork"/>
+      </Border>
+      <TextBlock Text="i vibecode gng" FontSize="16" FontWeight="SemiBold"
+                 HorizontalAlignment="Center" Margin="0,10,0,11"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+        <Button Name="FacebookLink" Padding="8,5" Tag="https://web.facebook.com/snuz.boby">
+          <StackPanel Orientation="Horizontal">
+            <Border Width="16" Height="16" Background="#1877F2" CornerRadius="4" Margin="0,0,5,0">
+              <TextBlock Text="f" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+            </Border>
+            <TextBlock Text="Facebook" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Button Name="XLink" Padding="8,5" Tag="https://x.com/b06yd">
+          <StackPanel Orientation="Horizontal">
+            <Path Width="13" Height="13" Stretch="Uniform" Fill="White" Margin="0,0,5,0"
+                  Data="M18.901,1.153 H22.581 L14.541,10.343 L24,22.846 H16.594 L10.8,15.27 L4.16,22.846 H0.478 L9.078,13.011 L0,1.154 H7.594 L12.837,8.086 Z M17.611,20.645 H19.65 L6.488,3.24 H4.3 Z"/>
+            <TextBlock Text="X" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

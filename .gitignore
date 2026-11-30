@@ -14,3 +14,6 @@
 .env
 .env.*
 !.env.example
+
+/Source/Wpf/bin/
+/Source/Wpf/obj/

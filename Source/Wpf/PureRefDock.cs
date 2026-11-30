@@ -111,6 +111,15 @@ internal static class PureRefDock {
         } finally { Marshal.ReleaseComObject(taskbar); }
     }
 
+    public static bool HasExternalTopmostAbove(IntPtr window) {
+        uint owner = (uint)Environment.ProcessId;
+        for (IntPtr above = GetWindow(window, 3); above != IntPtr.Zero; above = GetWindow(above, 3)) {
+            if (IsTopmost(above) && IsWindowVisible(above) && !IsIconic(above) && !IsFromProcess(above, owner))
+                return true;
+        }
+        return false;
+    }
+
     public static bool IsAbove(IntPtr upper, IntPtr lower) {
         for (IntPtr hwnd = GetWindow(lower, 3); hwnd != IntPtr.Zero; hwnd = GetWindow(hwnd, 3)) {
             if (hwnd == upper) return true;

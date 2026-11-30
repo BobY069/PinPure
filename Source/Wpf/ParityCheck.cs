@@ -112,6 +112,26 @@ internal static class ParityCheck
                 PureRefDock.GetWindowRect(target, out var board);
                 var panelHandle = new System.Windows.Interop.WindowInteropHelper(panel).Handle;
                 var controlHandle = new System.Windows.Interop.WindowInteropHelper(panel.ControlsWindow).Handle;
+                PureRefDock.SetWindowPos(panelHandle, -2, 0, 0, 0, 0, 0x0013);
+                PureRefDock.SetWindowPos(controlHandle, -2, 0, 0, 0, 0, 0x0013);
+                panel.Dock.Refresh();
+                if (!PureRefDock.IsTopmost(panelHandle) || !PureRefDock.IsTopmost(controlHandle) ||
+                    !PureRefDock.IsAbove(controlHandle, panelHandle))
+                    throw new InvalidOperationException("The sidebar and controls did not restore always-on-top order.");
+                var wasTopmost = PureRefDock.IsTopmost(target);
+                const uint NoMoveSizeOrActivation = 0x0013;
+                try
+                {
+                    if (!PureRefDock.SetWindowPos(target, -1, 0, 0, 0, 0, NoMoveSizeOrActivation))
+                        throw new InvalidOperationException("Could not raise the test board.");
+                    panel.Dock.Refresh();
+                    if (!PureRefDock.IsAbove(panelHandle, target) || !PureRefDock.IsAbove(controlHandle, panelHandle))
+                        throw new InvalidOperationException("A competing topmost window covered PinPure.");
+                }
+                finally
+                {
+                    if (!wasTopmost) PureRefDock.SetWindowPos(target, -2, 0, 0, 0, 0, NoMoveSizeOrActivation);
+                }
                 var sides = new HashSet<Side>();
                 PureRefDock.GetWindowRect(controlHandle, out var originalControls);
                 foreach (var _ in panel.Dock.Available)

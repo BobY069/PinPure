@@ -136,7 +136,7 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
             controls.Show();
             controlPosition = null;
         }
-        Position(ControlsHandle, -1, tab, ref controlPosition, 0x0010);
+        Position(ControlsHandle, tab, ref controlPosition);
         controls.Opacity = 1;
 
         Available = Enum.GetValues<Side>().Where(side => Space(bounds, area, side) >= (int)((Horizontal(side) ? 120 : 180) * dpi)).ToArray();
@@ -147,14 +147,14 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
         {
             panel.Hide();
             panelPosition = null;
+            KeepAboveDesktop(0);
             return;
         }
 
         var position = MeasurePanel(bounds, area, direction, dpi, PanelWidth, PanelHeight, SideHeight, HorizontalWidth);
-        Position(PanelHandle, ControlsHandle, position, ref panelPosition, 0x0210);
+        Position(PanelHandle, position, ref panelPosition);
         if (!panel.IsVisible) panel.Show();
-        if (!PureRefDock.IsAbove(ControlsHandle, PanelHandle))
-            PureRefDock.SetWindowPos(PanelHandle, ControlsHandle, 0, 0, 0, 0, 0x0213);
+        KeepAboveDesktop(PanelHandle);
     }
 
     public (double Width, double Height) PanelSize()
@@ -174,11 +174,27 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
         updateUi(null, false);
     }
 
-    private static void Position(nint handle, nint after, (int X, int Y, int W, int H) box,
-        ref (int, int, int, int)? previous, uint flags)
+    private void KeepAboveDesktop(nint sidebar)
+    {
+        const uint NoMoveSizeOrActivation = 0x0013;
+        nint strip = ControlsHandle;
+        if (sidebar != 0 && (!PureRefDock.IsTopmost(sidebar) || PureRefDock.HasExternalTopmostAbove(sidebar)))
+        {
+            PureRefDock.SetWindowPos(sidebar, -1, 0, 0, 0, 0, NoMoveSizeOrActivation);
+            PureRefDock.SetWindowPos(strip, -1, 0, 0, 0, 0, NoMoveSizeOrActivation);
+        }
+        else if (!PureRefDock.IsTopmost(strip) || PureRefDock.HasExternalTopmostAbove(strip) ||
+                 (sidebar != 0 && !PureRefDock.IsAbove(strip, sidebar)))
+        {
+            PureRefDock.SetWindowPos(strip, -1, 0, 0, 0, 0, NoMoveSizeOrActivation);
+        }
+    }
+
+    private static void Position(nint handle, (int X, int Y, int W, int H) box,
+        ref (int, int, int, int)? previous)
     {
         if (previous == box) return;
-        if (PureRefDock.SetWindowPos(handle, after, box.X, box.Y, box.W, box.H, flags)) previous = box;
+        if (PureRefDock.SetWindowPos(handle, 0, box.X, box.Y, box.W, box.H, 0x0014)) previous = box;
     }
 
     public void Dispose()

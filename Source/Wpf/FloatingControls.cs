@@ -179,6 +179,7 @@ internal sealed class FloatingControls
         ((Button)dialog.FindName("CancelWebsite")).Style = buttonStyle;
         confirm.Style = buttonStyle;
         dialog.ContentRendered += (_, _) => text.Focus();
+        Uri? added = null;
         confirm.Click += (_, _) =>
         {
             try
@@ -188,9 +189,8 @@ internal sealed class FloatingControls
                 {
                     settings.SaveWebsites([.. sites.Select(site => site.AbsoluteUri), uri.AbsoluteUri]);
                     sites.Add(uri);
-                    UpdateWebsites();
-                    dock.Refresh();
                 }
+                added = uri;
                 dialog.DialogResult = true;
             }
             catch (Exception ex)
@@ -200,10 +200,12 @@ internal sealed class FloatingControls
                 text.Focus();
             }
         };
-        dialog.ShowDialog();
+        if (dialog.ShowDialog() != true || added == null) return;
+        UpdateWebsites(added);
+        dock.Refresh();
     }
 
-    private void UpdateWebsites()
+    private void UpdateWebsites(Uri? reveal = null)
     {
         panel.WebsiteButtons.Children.Clear();
         foreach (var uri in sites)
@@ -212,7 +214,7 @@ internal sealed class FloatingControls
             var button = new Button
             {
                 Style = buttonStyle, Width = 20, Height = 20, Padding = new(0), Margin = new(3, 0, 3, 3),
-                Content = host[..1].ToUpperInvariant(),
+                Content = host[..1].ToUpperInvariant(), Tag = uri,
                 ToolTip = $"Open {uri.Host}\nRight-click to return to Pinterest\nShift + right-click to remove this website"
             };
             AutomationProperties.SetName(button, "Open " + uri.Host);
@@ -231,6 +233,11 @@ internal sealed class FloatingControls
         }
         panel.WebsiteList.Visibility = sites.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         UpdateLauncher();
+        if (reveal != null)
+        {
+            var button = panel.WebsiteButtons.Children.OfType<Button>().First(item => Equals(item.Tag, reveal));
+            owner.Dispatcher.InvokeAsync(button.BringIntoView, System.Windows.Threading.DispatcherPriority.Loaded);
+        }
     }
 
     private void RemoveWebsite(Uri uri)

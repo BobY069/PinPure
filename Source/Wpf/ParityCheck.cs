@@ -141,6 +141,7 @@ internal static class ParityCheck
                 panel.Dock.Refresh();
                 await Task.Delay(250);
                 if (!panel.IsVisible || core.IsSuspended) throw new InvalidOperationException("Expanded sidebar did not resume the browser.");
+                await CheckWebsiteButtons(panel);
                 measurements = System.Text.Json.JsonSerializer.Serialize(result);
                 File.WriteAllText(report + ".close-board", "ready");
             }
@@ -154,6 +155,32 @@ internal static class ParityCheck
         timeout.Start();
         panel.Start();
         return app.Run();
+    }
+
+    private static async Task CheckWebsiteButtons(PanelWindow panel)
+    {
+        var menu = (System.Windows.Controls.ContextMenu)panel.RightGrip.ContextMenu;
+        var add = menu.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => Equals(item.Header, "Add website..."));
+        for (int i = 1; i <= 6; i++)
+        {
+            var address = $"https://site{i}.example.com/";
+            var automation = panel.Dispatcher.InvokeAsync(() =>
+            {
+                var dialog = System.Windows.Application.Current.Windows.OfType<System.Windows.Window>()
+                    .Single(window => window.Title == "Add website");
+                ((System.Windows.Controls.TextBox)dialog.FindName("WebsiteAddress")).Text = address;
+                var confirm = (System.Windows.Controls.Button)dialog.FindName("ConfirmWebsite");
+                confirm.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            add.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+            await automation.Task;
+            await panel.Dispatcher.InvokeAsync(() => panel.ControlsWindow.UpdateLayout(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            var button = panel.WebsiteButtons.Children.OfType<System.Windows.Controls.Button>().Last();
+            var point = button.TranslatePoint(new System.Windows.Point(), panel.WebsiteList);
+            if (!button.IsVisible || button.Tag is not Uri uri || uri.AbsoluteUri != address ||
+                point.Y < -0.5 || point.Y + button.ActualHeight > panel.WebsiteList.ActualHeight + 0.5)
+                throw new InvalidOperationException($"Saved website {i} was outside the controls viewport.");
+        }
     }
 
     private sealed class TestWindow(System.Windows.Window window) : IDisposable

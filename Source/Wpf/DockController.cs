@@ -136,7 +136,7 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
             controls.Show();
             controlPosition = null;
         }
-        Position(ControlsHandle, tab, ref controlPosition);
+        Position(ControlsHandle, tab, ref controlPosition, resize: false);
         controls.Opacity = 1;
 
         Available = Enum.GetValues<Side>().Where(side => Space(bounds, area, side) >= (int)((Horizontal(side) ? 120 : 180) * dpi)).ToArray();
@@ -192,10 +192,12 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
     }
 
     private static void Position(nint handle, (int X, int Y, int W, int H) box,
-        ref (int, int, int, int)? previous)
+        ref (int, int, int, int)? previous, bool resize = true)
     {
         if (previous == box) return;
-        if (PureRefDock.SetWindowPos(handle, 0, box.X, box.Y, box.W, box.H, 0x0014)) previous = box;
+        // WPF owns the floating controls size as their button list changes.
+        uint flags = resize ? 0x0014u : 0x0015u;
+        if (PureRefDock.SetWindowPos(handle, 0, box.X, box.Y, box.W, box.H, flags)) previous = box;
     }
 
     public void Dispose()

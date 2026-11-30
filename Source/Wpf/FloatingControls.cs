@@ -201,8 +201,12 @@ internal sealed class FloatingControls
             }
         };
         if (dialog.ShowDialog() != true || added == null) return;
-        UpdateWebsites(added);
-        dock.Refresh();
+        owner.Dispatcher.InvokeAsync(() =>
+        {
+            if (!owner.IsLoaded) return;
+            UpdateWebsites(added);
+            dock.Refresh();
+        }, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private void UpdateWebsites(Uri? reveal = null)
@@ -214,7 +218,12 @@ internal sealed class FloatingControls
             var button = new Button
             {
                 Style = buttonStyle, Width = 20, Height = 20, Padding = new(0), Margin = new(3, 0, 3, 3),
-                Content = host[..1].ToUpperInvariant(), Tag = uri,
+                Content = new TextBlock
+                {
+                    Text = host[..1].ToUpperInvariant(),
+                    Foreground = panel.Foreground
+                },
+                Tag = uri,
                 ToolTip = $"Open {uri.Host}\nRight-click to return to Pinterest\nShift + right-click to remove this website"
             };
             AutomationProperties.SetName(button, "Open " + uri.Host);
@@ -233,6 +242,7 @@ internal sealed class FloatingControls
         }
         panel.WebsiteList.Visibility = sites.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         UpdateLauncher();
+        if (owner.IsVisible) owner.UpdateLayout();
         if (reveal != null)
         {
             var button = panel.WebsiteButtons.Children.OfType<Button>().First(item => Equals(item.Tag, reveal));

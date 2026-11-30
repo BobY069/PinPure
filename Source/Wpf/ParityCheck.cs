@@ -194,13 +194,42 @@ internal static class ParityCheck
             }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             add.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
             await automation.Task;
-            await panel.Dispatcher.InvokeAsync(() => panel.ControlsWindow.UpdateLayout(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            await panel.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             var button = panel.WebsiteButtons.Children.OfType<System.Windows.Controls.Button>().Last();
             var point = button.TranslatePoint(new System.Windows.Point(), panel.WebsiteList);
             if (!button.IsVisible || button.Tag is not Uri uri || uri.AbsoluteUri != address ||
-                point.Y < -0.5 || point.Y + button.ActualHeight > panel.WebsiteList.ActualHeight + 0.5)
-                throw new InvalidOperationException($"Saved website {i} was outside the controls viewport.");
+                point.Y < -0.5 || point.Y + button.ActualHeight > panel.WebsiteList.ActualHeight + 0.5 ||
+                !HasVisibleWebsiteGlyph(panel.WebsiteList, button))
+                throw new InvalidOperationException($"Website {i} did not render. Visible={button.IsVisible}, position={point}, button height={button.ActualHeight}, viewport height={panel.WebsiteList.ActualHeight}, label={button.Content}.");
         }
+    }
+
+    private static bool HasVisibleWebsiteGlyph(System.Windows.Controls.ScrollViewer viewport, System.Windows.Controls.Button button)
+    {
+        if (button.ActualWidth < 1 || button.ActualHeight < 1) return false;
+
+        int width = (int)Math.Ceiling(viewport.ActualWidth);
+        int height = (int)Math.Ceiling(viewport.ActualHeight);
+        if (width < 1 || height < 1) return false;
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        var drawing = new System.Windows.Media.DrawingVisual();
+        using (var context = drawing.RenderOpen())
+            context.DrawRectangle(new System.Windows.Media.VisualBrush(viewport), null, new System.Windows.Rect(0, 0, width, height));
+        bitmap.Render(drawing);
+        int stride = width * 4;
+        var pixels = new byte[stride * height];
+        bitmap.CopyPixels(pixels, stride, 0);
+        var point = button.TranslatePoint(new System.Windows.Point(), viewport);
+        int top = Math.Max(0, (int)Math.Floor(point.Y));
+        int bottom = Math.Min(height, (int)Math.Ceiling(point.Y + button.ActualHeight));
+        for (int row = top; row < bottom; row++)
+        {
+            for (int i = row * stride; i < (row + 1) * stride; i += 4)
+                if (pixels[i] > 175 && pixels[i + 1] > 175 &&
+                    pixels[i + 2] > 175 && pixels[i + 3] > 175) return true;
+        }
+        return false;
     }
 
     private sealed class TestWindow(System.Windows.Window window) : IDisposable

@@ -1,5 +1,5 @@
 # PinPure
-
+<img width="685" height="575" alt="image (5)" src="https://github.com/user-attachments/assets/eacb36fc-24c9-47f7-8533-9bbffa4b33ce" />
 Browse Pinterest and other reference sites beside your PureRef board. Drag images into PureRef or Photoshop.
 
 **[Download PinPure.exe](https://github.com/BobY069/PinPure/releases/latest/download/PinPure.exe)** · [Release notes](https://github.com/BobY069/PinPure/releases/latest) · [วิธีใช้ภาษาไทย](./อ่านหน่อยยย.txt)

@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Candidate)
+param([Parameter(Mandatory)][string]$Candidate, [switch]$CandidateOnly)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework
 $Candidate = (Resolve-Path $Candidate).Path
@@ -71,7 +71,8 @@ $window = New-Object Windows.Window -Property @{
 $window.Show()
 $child = $null
 try {
-    foreach ($version in 'baseline','candidate') {
+    $versions = if ($CandidateOnly) { 'candidate' } else { 'baseline','candidate' }
+    foreach ($version in $versions) {
         $report = Join-Path $root "$version.json"
         if ($version -eq 'baseline') {
             $env:PINPURE_BENCH_PID = "$PID"

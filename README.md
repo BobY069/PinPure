@@ -2,7 +2,7 @@
 
 PinPure is a Windows companion for PureRef. Browse Pinterest and other reference sites in a sidebar beside your board, then drag images straight into PureRef.
 
-**[Download PinPure.exe](https://github.com/BobY069/PinPure/releases/latest/download/PinPure.exe)** · [Release notes](https://github.com/BobY069/PinPure/releases/latest) · [วิธีใช้ภาษาไทย](./อ่านหน่อยยย.txt)
+**[Download PinPure.exe](https://github.com/BobY069/PinPure/releases/download/v0.2.0-beta/PinPure.exe)** · [Release notes](https://github.com/BobY069/PinPure/releases/tag/v0.2.0-beta) · [วิธีใช้ภาษาไทย](./อ่านหน่อยยย.txt)
 
 ## Features
 
@@ -14,7 +14,7 @@ PinPure is a Windows companion for PureRef. Browse Pinterest and other reference
 ## Requirements
 
 - 64-bit Windows (x64)
-- For v0.2.0-beta, install the [.NET 8 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) from Microsoft.
+- [.NET 8 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
 - [PureRef](https://www.pureref.com/)
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
@@ -50,9 +50,9 @@ Windows may show a SmartScreen prompt because the EXE is unsigned.
 
 Right-click and right-drag use the original-size image when available and fall back to the largest preview PinPure finds.
 
-## About
+## Third-party notices
 
-Created by [Snuz Boby on Facebook](https://web.facebook.com/snuz.boby).
+PinPure ships the Microsoft WebView2 SDK loader and WPF assemblies. See the [WebView2 license](Source/webview2/LICENSE.txt) and [third-party notices](Source/webview2/NOTICE.txt).
 
 ## Build on Windows
 

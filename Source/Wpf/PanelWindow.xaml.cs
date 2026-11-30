@@ -30,7 +30,7 @@ public partial class PanelWindow : Window, IDisposable
         controls = new Window
         {
             Title = Title, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
-            ShowActivated = false, ShowInTaskbar = true, Topmost = true,
+            ShowActivated = false, ShowInTaskbar = true,
             Width = 28, Background = Background, Content = DockControls, Left = -32000, Top = -32000
         };
         var buttonStyle = (Style)FindResource(typeof(Button));

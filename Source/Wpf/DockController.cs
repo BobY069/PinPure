@@ -147,14 +147,14 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
         {
             panel.Hide();
             panelPosition = null;
-            KeepAboveDesktop(0);
+            FollowTopmost(live.Handle, 0);
             return;
         }
 
         var position = MeasurePanel(bounds, area, direction, dpi, PanelWidth, PanelHeight, SideHeight, HorizontalWidth);
         Position(PanelHandle, position, ref panelPosition);
         if (!panel.IsVisible) panel.Show();
-        KeepAboveDesktop(PanelHandle);
+        FollowTopmost(live.Handle, PanelHandle);
     }
 
     public (double Width, double Height) PanelSize()
@@ -174,20 +174,21 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
         updateUi(null, false);
     }
 
-    private void KeepAboveDesktop(nint sidebar)
+    private void FollowTopmost(nint pureRef, nint sidebar)
     {
         const uint NoMoveSizeOrActivation = 0x0013;
+        bool topmost = PureRefDock.IsTopmost(pureRef);
+        nint band = topmost ? -1 : -2;
         nint strip = ControlsHandle;
-        if (sidebar != 0 && (!PureRefDock.IsTopmost(sidebar) || PureRefDock.HasExternalTopmostAbove(sidebar)))
-        {
-            PureRefDock.SetWindowPos(sidebar, -1, 0, 0, 0, 0, NoMoveSizeOrActivation);
-            PureRefDock.SetWindowPos(strip, -1, 0, 0, 0, 0, NoMoveSizeOrActivation);
-        }
-        else if (!PureRefDock.IsTopmost(strip) || PureRefDock.HasExternalTopmostAbove(strip) ||
-                 (sidebar != 0 && !PureRefDock.IsAbove(strip, sidebar)))
-        {
-            PureRefDock.SetWindowPos(strip, -1, 0, 0, 0, 0, NoMoveSizeOrActivation);
-        }
+
+        if (sidebar != 0 && PureRefDock.IsTopmost(sidebar) != topmost)
+            PureRefDock.SetWindowPos(sidebar, band, 0, 0, 0, 0, NoMoveSizeOrActivation);
+        if (PureRefDock.IsTopmost(strip) != topmost)
+            PureRefDock.SetWindowPos(strip, band, 0, 0, 0, 0, NoMoveSizeOrActivation);
+
+        // Keep the buttons above the sidebar without raising either over unrelated windows.
+        if (sidebar != 0 && !PureRefDock.IsAbove(strip, sidebar))
+            PureRefDock.SetWindowPos(sidebar, strip, 0, 0, 0, 0, NoMoveSizeOrActivation);
     }
 
     private static void Position(nint handle, (int X, int Y, int W, int H) box,

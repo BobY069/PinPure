@@ -1,7 +1,7 @@
 <Window x:Class="PinPure.PanelWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="PinPure"
         Width="312" Height="640" MinWidth="28" MinHeight="28" WindowStyle="None" ResizeMode="NoResize"
-        Background="#15171B" Foreground="#E8E9EC" ShowActivated="False" ShowInTaskbar="False" Topmost="True"
+        Background="#15171B" Foreground="#E8E9EC" ShowActivated="False" ShowInTaskbar="False"
         FontFamily="Segoe UI">
   <Window.Resources>
     <Style x:Key="KeyboardFocusOutline">

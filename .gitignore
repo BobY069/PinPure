@@ -1,0 +1,16 @@
+# Portable builds and backups
+/PinPure.exe
+/*.exe.previous
+/*.exe.bak
+/[Bb]in/
+/[Oo]bj/
+
+# Local IDE, temporary files, and credentials
+/.vs/
+*.user
+*.suo
+*.tmp
+*.log
+.env
+.env.*
+!.env.example

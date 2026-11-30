@@ -1,6 +1,6 @@
-# PinPure WPF candidate
+# PinPure WPF build and tests
 
-The `csharp-rewrite` branch contains the .NET WPF port. The existing PowerShell source is the comparison baseline. PureRef and Microsoft Edge WebView2 Runtime are installed separately.
+PureRef and Microsoft Edge WebView2 Runtime are installed separately.
 
 ## Build v0.2.0-beta
 
@@ -31,17 +31,15 @@ powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "Source/Wpf/Audit R
 
 The optional audit uses a stand-in PureRef window and records native process-creation events. It checks manual startup, the generated Startup shortcut, the watcher opening the companion, and startup of the offline WebView2 test. The EXE needs PureRef and WebView2. Custom shortcuts use Windows file associations, so choosing an external script can launch its configured interpreter.
 
-## Compare with the beta
+## Test docking and browser behavior
 
 Run from an interactive Windows desktop with WebView2 Runtime installed.
 
 ```powershell
-powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "Source/Wpf/Compare Beta.ps1" -Candidate "Wpf-Packages/v0.2.0-beta/PinPure.exe"
+powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "Source/Wpf/Test Wpf.ps1" -Candidate "Wpf-Packages/v0.2.0-beta/PinPure.exe"
 ```
 
-Pass `-CandidateOnly` to run feature checks and measure a package without launching the PowerShell baseline.
-
-The comparison uses a temporary stand-in PureRef window, separate profiles, and offline WebView2 content. It times the floating controls and browser load from process start, then samples host CPU and working set over roughly five seconds. The beta starts at its PowerShell entry point, so beta EXE unpacking time is excluded. CPU and RAM exclude the WebView2 subprocesses and PureRef.
+The test uses a stand-in PureRef window, an isolated profile, and offline WebView2 content. It reports launch timing, average host CPU, and host working set.
 
 The WPF checks cover collapsed startup, dock geometry and cycling, URL and drop formats, settings compatibility, dialog assets, browser settings, suspend and resume, and closing when the test board disappears. Live Pinterest sign-in and dragging into the installed PureRef and Photoshop applications require a manual check.
 

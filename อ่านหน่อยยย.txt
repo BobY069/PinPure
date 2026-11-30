@@ -1,5 +1,7 @@
 วิธีใช้ PinPure
 
+สำหรับ v0.2.0-beta ให้ติดตั้ง .NET 8 Desktop Runtime (Windows x64) จาก https://dotnet.microsoft.com/en-us/download/dotnet/8.0 ก่อนเปิด PinPure.exe
+
 1. ติดตั้ง PureRef แล้วดับเบิลคลิก PinPure.exe
 2. ถ้าโปรแกรมหา PureRef ไม่เจอ ให้เลือกไฟล์ PureRef.exe ครั้งเดียว โปรแกรมจะจำไว้
 3. กดปุ่ม + ข้างหน้าต่าง PureRef เพื่อเปิด Pinterest

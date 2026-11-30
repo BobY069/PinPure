@@ -17,4 +17,10 @@ Browse Pinterest and other reference sites beside your PureRef board. Drag image
 - Right-click an image to copy its direct URL, or hold right-click and drag it into PureRef.
 - Click **×** to close PinPure.
 
-[Build and test guide](Source/Wpf/README.md) · [WebView2 license](Source/webview2/LICENSE.txt) · [Third-party notices](Source/webview2/NOTICE.txt)
+[Build and test guide](Source/Wpf/README.md)
+
+## License
+
+PinPure's original code is licensed under the [GNU General Public License v3.0 only (GPL-3.0-only)](LICENSE).
+
+The bundled Microsoft WebView2 SDK components retain their [license](Source/webview2/LICENSE.txt) and [third-party notices](Source/webview2/NOTICE.txt). The [release page](https://github.com/BobY069/PinPure/releases/latest) links to the corresponding source for the downloadable EXE.

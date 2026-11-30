@@ -6,9 +6,10 @@ Browse Pinterest and other reference sites beside your PureRef board. Drag image
 
 ## Setup
 
-1. Install [PureRef](https://www.pureref.com/), the [.NET 8 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0), and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-2. Open `PinPure.exe`. If asked, select `PureRef.exe`.
-3. Click **+** next to PureRef to open the sidebar.
+1. Download `PinPure.exe` from the [latest release](https://github.com/BobY069/PinPure/releases/tag/v0.2.0-beta).
+2. Install [PureRef](https://www.pureref.com/), the [.NET 8 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0), and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+3. Open `PinPure.exe`. If prompted, select `PureRef.exe`.
+4. Click **+** next to PureRef to open the sidebar.
 
 ## Controls
 

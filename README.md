@@ -49,9 +49,6 @@ Windows may show a SmartScreen prompt because the EXE is unsigned.
 
 Right-click and right-drag use the original-size image when available and fall back to the largest preview PinPure finds.
 
-## About
-
-Created by [Snuz Boby on Facebook](https://web.facebook.com/snuz.boby).
 
 ## Build on Windows
 

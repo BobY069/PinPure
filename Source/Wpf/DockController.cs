@@ -364,9 +364,13 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
         if (PureRefDock.IsTopmost(strip) != topmost)
             PureRefDock.SetWindowPos(strip, band, 0, 0, 0, 0, NoMoveSizeOrActivation);
 
-        // Keep the buttons above the sidebar without raising either over unrelated windows.
+        // In the topmost band, inserting the panel after the last topmost
+        // window can demote it. Raise the controls instead in that case.
         if (sidebar != 0 && !PureRefDock.IsAbove(strip, sidebar))
-            PureRefDock.SetWindowPos(sidebar, strip, 0, 0, 0, 0, NoMoveSizeOrActivation);
+        {
+            if (topmost) PureRefDock.SetWindowPos(strip, -1, 0, 0, 0, 0, NoMoveSizeOrActivation);
+            else PureRefDock.SetWindowPos(sidebar, strip, 0, 0, 0, 0, NoMoveSizeOrActivation);
+        }
     }
 
     private static void Position(nint handle, (int X, int Y, int W, int H) box,

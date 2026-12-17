@@ -3,8 +3,6 @@
 
 Browse references beside PureRef, explore 3D poses, and build color palettes without leaving your board.
 
-**New in [v0.3.0](https://github.com/BobY069/PinPure/releases/tag/v0.3.0)** · Shift + right-click **+ / −** and choose the icons you want under **Icons**.
-
 [Release notes](https://github.com/BobY069/PinPure/releases/latest) · [วิธีใช้ภาษาไทย](./อ่านหน่อยยย.txt)
 
 ## Setup
@@ -27,8 +25,6 @@ New profiles start with optional icons and **Open with PureRef** turned off. Und
 
 ## Artwork feed
 
-To change the feed accent color, hold Shift and right-click **+ / −**, choose **Appearance**, pick a color and click **Save**. The picture icon stays monochrome.
-
 Shift + right-click the sidebar toggle and choose **Icons / Artwork feed**. Click the feed icon, then open **Sources** at the top. Paste a link, click **+ Add**, then **Save**. You can mix these sources.
 
 - [The Met](https://www.metmuseum.org/) and [Cleveland Museum of Art](https://www.clevelandart.org/) for open-access landscape artwork.
@@ -43,7 +39,7 @@ Choose **Random** and click the dice in the header to reshuffle with the same fi
 
 Choose **Intense** beside **Composition** for grappling, holds, extreme bends, splits and demanding partner poses. It uses Rule34 tags. Click the preset again to reshuffle or **×** to clear it.
 
-The feed loads more as you scroll. On supported sources you can search tags, save exclusions, hide AI-tagged results and play videos. The **Angles** preset uses tags. PinPure does not run local angle detection.
+The feed loads more as you scroll. On supported sources you can search tags, save exclusions, hide AI-tagged results and play videos. Use **Angles** to find references by viewpoint tags.
 
 ## Posemaniacs
 

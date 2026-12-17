@@ -25,12 +25,7 @@ New profiles start with optional icons and **Open with PureRef** turned off. Und
 
 ## Artwork feed
 
-Browse Pinterest, Pixiv, and Rule34 (18+) in one feed. Drag any image into PureRef.
-
-1. Shift + right-click **+ / −** and enable **Artwork feed** under **Icons**.
-2. Open the feed, click **Sources**, add a site, and click **Save**.
-
-For Pinterest, load pins in the sidebar first. For Rule34, hover over **?** for API key help.
+Add Pinterest, Pixiv, or Rule34 (18+) in **Sources**, then drag images from your feed into PureRef.
 
 ## Posemaniacs
 

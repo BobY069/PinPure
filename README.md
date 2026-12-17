@@ -25,21 +25,12 @@ New profiles start with optional icons and **Open with PureRef** turned off. Und
 
 ## Artwork feed
 
-Shift + right-click the sidebar toggle and choose **Icons / Artwork feed**. Click the feed icon, then open **Sources** at the top. Paste a link, click **+ Add**, then **Save**. You can mix these sources.
+Browse Pinterest, Pixiv, and Rule34 (18+) in one feed. Drag any image into PureRef.
 
-- [The Met](https://www.metmuseum.org/) and [Cleveland Museum of Art](https://www.clevelandart.org/) for open-access landscape artwork.
-- Pinterest. Open Pinterest in PinPure and scroll to load pins. Add `pinterest.com` in **Sources** to include images from the open page. Return to the browser and scroll for more pins. PinPure reads up to 250 linked images currently on that page without changing your search or requesting a separate login.
-- [Pixiv](https://www.pixiv.net/) for daily illustrations. You can also paste a public artist, artwork, [tag](https://www.pixiv.net/en/tags/landscape/artworks), or daily, weekly or monthly ranking link. PinPure uses Pixiv’s public website data without signing in. Only the first image of each eligible illustration is shown. Hold while dragging until the image file is ready.
-- Direct HTTPS RSS, Atom, or JSON Feed URLs that publish image attachments or media links on the same host. The feed follows a published next-page link when available.
-- Rule34 is an optional adult-content source (18+). Select **+ Rule34** and hover over **?** for instructions. **Paste key** accepts the full API line with your user ID and key. Keep the key private. Uncheck **Remember on this PC** to keep it only until PinPure exits.
+1. Shift + right-click **+ / −** and enable **Artwork feed** under **Icons**.
+2. Open the feed, click **Sources**, add a site, and click **Save**.
 
-Use **Add website** in the sidebar options to browse websites that don’t publish a compatible image feed. Choose **Browser** in the feed to return to your previous page. Drag a tile into PureRef or right-click it to open the source.
-
-Choose **Random** and click the dice in the header to reshuffle with the same filters. For Rule34, open **Trending** and choose **1 week**, **1 month**, or **1 year**. These windows count back from when the feed opens. Results start with the newest uploads scoring 50 or more, so the first page can look the same across periods.
-
-Choose **Intense** beside **Composition** for grappling, holds, extreme bends, splits and demanding partner poses. It uses Rule34 tags. Click the preset again to reshuffle or **×** to clear it.
-
-The feed loads more as you scroll. On supported sources you can search tags, save exclusions, hide AI-tagged results and play videos. Use **Angles** to find references by viewpoint tags.
+For Pinterest, load pins in the sidebar first. For Rule34, hover over **?** for API key help.
 
 ## Posemaniacs
 

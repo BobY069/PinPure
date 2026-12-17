@@ -51,6 +51,7 @@ internal sealed class BrowserController : IDisposable
     public event Action<bool>? NavigationFinished;
 
     public void Back() { if (View.CanGoBack) View.GoBack(); }
+    internal void ScheduleSleep() { if (!disposed && !visible) sleep.Start(); }
     public static bool PinterestHost(string host) => host.Equals("pinterest.com", StringComparison.OrdinalIgnoreCase) ||
         host.EndsWith(".pinterest.com", StringComparison.OrdinalIgnoreCase);
 
@@ -100,6 +101,68 @@ internal sealed class BrowserController : IDisposable
         core.Settings.IsStatusBarEnabled = false;
         using var script = new StreamReader(UiAssets.Open("Pinterest.js"));
         await core.AddScriptToExecuteOnDocumentCreatedAsync(await script.ReadToEndAsync());
+        using var zoom = new StreamReader(UiAssets.Open("PoseZoom.js"));
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(await zoom.ReadToEndAsync());
+        using var poses = new StreamReader(UiAssets.Open("PoseGrid.css"));
+        var css = System.Text.Json.JsonSerializer.Serialize(await poses.ReadToEndAsync());
+        await core.AddScriptToExecuteOnDocumentCreatedAsync($$"""
+            if (window === window.top && ['www.posemaniacs.com','posemaniacs.com'].includes(location.hostname)) {
+                // Install before the viewer measures its canvas, including on client-side navigation.
+                const applyLayout = () => {
+                    const style = document.createElement('style');
+                    style.textContent = {{css}};
+                    document.head.append(style);
+                };
+                if (document.head) applyLayout();
+                else {
+                    const waitForHead = new MutationObserver(() => {
+                        if (!document.head) return;
+                        waitForHead.disconnect();
+                        applyLayout();
+                    });
+                    waitForHead.observe(document, {childList:true, subtree:true});
+                }
+                {
+                    // Avoid competing with the model for bandwidth on unrelated below-fold images.
+                    function deferExtras(node) {
+                        if (!location.pathname.includes('/tools/viewer/poses/') || node.nodeType !== 1) return;
+                        const extras = 'main img:not(#canvas-wrapper img)';
+                        const images = node.matches(extras) ? [node] : node.querySelectorAll(extras);
+                        for (const image of images) {
+                            if (!image.complete && image.loading !== 'lazy') image.loading = 'lazy';
+                        }
+                    }
+                    // Lesson promotions can appear after the initial grid renders.
+                    function hideLesson(node) {
+                        if (!/\/(?:poses|tools\/viewer\/poses)(?:\/|$)/.test(location.pathname)) return;
+                        const element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+                        if (!element || element.nodeType !== Node.ELEMENT_NODE) return;
+                        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                        for (let text; (text = walker.nextNode()); ) {
+                            if (!/^\s*see\s+(?:the\s+)?(?:lesson|leason)s?\b/i.test(text.data)) continue;
+                            const label = text.parentElement;
+                            const promo = label.closest('a,button,[role="button"]') || label;
+                            if (!promo.matches('a[href*="/tools/viewer/poses/"]') &&
+                                !promo.querySelector('canvas, main, .grid, a[href*="/tools/viewer/poses/"]'))
+                                promo.setAttribute('data-pinpure-lesson', '');
+                        }
+                    }
+                    if (document.body) {
+                        deferExtras(document.body);
+                        hideLesson(document.body);
+                    }
+                    new MutationObserver(records => {
+                        for (const record of records) {
+                            if (record.type === 'characterData') hideLesson(record.target);
+                            else for (const node of record.addedNodes) {
+                                deferExtras(node);
+                                hideLesson(node);
+                            }
+                        }
+                    }).observe(document, {childList:true, subtree:true, characterData:true});
+                }
+            }
+            """);
         try { await core.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride", "{\"enabled\":true}"); }
         catch (System.Runtime.InteropServices.COMException) { }
 

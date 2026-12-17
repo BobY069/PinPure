@@ -13,6 +13,16 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="OptionHeading" TargetType="MenuItem">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="MenuItem">
+            <TextBlock Text="{TemplateBinding Header}" Margin="8,3,0,3" FontSize="10"
+                       FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="DockOptionsMenu" TargetType="ContextMenu">
       <Setter Property="Foreground" Value="#E8E9EC"/>
       <Setter Property="FontFamily" Value="Segoe UI"/>
@@ -20,8 +30,8 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ContextMenu">
-            <Border Background="#20242A" BorderBrush="#414955" BorderThickness="1" CornerRadius="9" Padding="5" MinWidth="202">
-              <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+            <Border Background="#191C22" BorderBrush="#393E48" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="198">
+              <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -32,20 +42,20 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="MenuItem">
-            <Grid x:Name="OptionRow" Background="Transparent" MinHeight="27">
-              <Border x:Name="OptionHighlight" Background="#334052" CornerRadius="5" Opacity="0" IsHitTestVisible="False"/>
-              <Border Padding="9,5">
+            <Grid x:Name="OptionRow" Background="Transparent" MinHeight="25">
+              <Border x:Name="OptionHighlight" Background="{DynamicResource AccentSoft}" CornerRadius="6" Opacity="0" IsHitTestVisible="False"/>
+              <Border Padding="8,4">
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="21"/>
                   <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="22"/>
                 </Grid.ColumnDefinitions>
-                <Border x:Name="CheckOutline" Width="13" Height="13" BorderThickness="1" CornerRadius="4"
-                        BorderBrush="#738298" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Hidden">
-                  <TextBlock x:Name="CheckMark" Text="&#x2713;" FontSize="9" Foreground="#DAE7F8"
+                <Border Grid.Column="1" x:Name="CheckOutline" Width="14" Height="14" BorderThickness="1" CornerRadius="4"
+                        BorderBrush="#646B77" VerticalAlignment="Center" HorizontalAlignment="Right" Visibility="Hidden">
+                  <TextBlock x:Name="CheckMark" Text="&#x2713;" FontSize="10" FontWeight="Bold" Foreground="#15181E"
                              HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
                 </Border>
-                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                <ContentPresenter Grid.Column="0" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True"/>
               </Grid>
               </Border>
             </Grid>
@@ -66,7 +76,8 @@
                 <Setter TargetName="CheckOutline" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="CheckOutline" Property="Background" Value="#4D6382"/>
+                <Setter TargetName="CheckOutline" Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="CheckOutline" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
@@ -142,8 +153,14 @@
     </Style>
   </Window.Resources>
   <DockPanel>
-    <Thumb Name="LeftGrip" DockPanel.Dock="Left" Width="5" Background="Transparent" Cursor="SizeWE"/>
-    <Thumb Name="RightGrip" DockPanel.Dock="Right" Width="5" Background="Transparent" Cursor="SizeWE" Visibility="Collapsed"/>
+    <DockPanel DockPanel.Dock="Left">
+      <Thumb Name="PoseLeftCorner" DockPanel.Dock="Bottom" Width="5" Height="18" Visibility="Collapsed" Background="Transparent" Cursor="SizeNESW"/>
+      <Thumb Name="LeftGrip" Width="5" Background="Transparent" Cursor="SizeWE"/>
+    </DockPanel>
+    <DockPanel DockPanel.Dock="Right">
+      <Thumb Name="PoseRightCorner" DockPanel.Dock="Bottom" Width="5" Height="18" Visibility="Collapsed" Background="Transparent" Cursor="SizeNWSE"/>
+      <Thumb Name="RightGrip" Width="5" Background="Transparent" Cursor="SizeWE" Visibility="Collapsed"/>
+    </DockPanel>
     <Thumb Name="TopGrip" DockPanel.Dock="Top" Height="5" Background="Transparent" Cursor="SizeNS" Visibility="Collapsed"/>
     <Thumb Name="BottomGrip" DockPanel.Dock="Bottom" Height="5" Background="Transparent" Cursor="SizeNS" Visibility="Collapsed"/>
     <DockPanel Name="TopCornerStrip" DockPanel.Dock="Top" Height="10" Visibility="Collapsed">
@@ -157,6 +174,33 @@
               ToolTip="Close PinPure" AutomationProperties.Name="Close PinPure"/>
       <Button Name="Collapse" Width="20" Height="20" Padding="0" Margin="3" Content="&#x2212;"
               ToolTip="Hide Pinterest sidebar" AutomationProperties.Name="Hide Pinterest sidebar"/>
+      <Button Name="ArtworkLauncher" Width="20" Height="20" Padding="0" Margin="3,0,3,3" Visibility="Collapsed"
+              ToolTip="Open Artwork feed" AutomationProperties.Name="Open Artwork feed">
+        <Canvas Width="12" Height="12" IsHitTestVisible="False">
+          <Rectangle Width="5" Height="5" RadiusX="1" RadiusY="1" Fill="#E8E9EC"/>
+          <Rectangle Canvas.Left="7" Width="5" Height="5" RadiusX="1" RadiusY="1" Fill="#E8E9EC"/>
+          <Rectangle Canvas.Top="7" Width="5" Height="5" RadiusX="1" RadiusY="1" Fill="#E8E9EC"/>
+          <Rectangle Canvas.Left="7" Canvas.Top="7" Width="5" Height="5" RadiusX="1" RadiusY="1" Fill="#E8E9EC"/>
+        </Canvas>
+      </Button>
+      <Button Name="PoseLauncher" Width="20" Height="20" Padding="0" Margin="3,0,3,3"
+              ToolTip="Open Posemaniacs&#10;Right-click to return to Pinterest" AutomationProperties.Name="Open Posemaniacs">
+        <Canvas Width="12" Height="14" IsHitTestVisible="False">
+          <Ellipse Canvas.Left="4.25" Width="3.5" Height="3.5" Fill="#E8E9EC"/>
+          <Path Data="M1,5 L6,6 11,5 M6,6 V9 M3,13 L6,9 9,13"
+                Stroke="#E8E9EC" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+        </Canvas>
+      </Button>
+      <Button Name="PaletteLauncher" Width="20" Height="20" Padding="0" Margin="3,0,3,3"
+              ToolTip="Random palette · click again to shuffle&#10;Right-click to close" AutomationProperties.Name="Random color palette">
+        <Canvas Width="14" Height="14" IsHitTestVisible="False">
+          <Path Data="M7,1 A6,6 0 1 0 7,13 Q9,13 8,11 Q7,9 10,9 Q13,9 13,6 Q13,1 7,1 Z"
+                Stroke="#E8E9EC" StrokeThickness="1.35"/>
+          <Ellipse Canvas.Left="3" Canvas.Top="5" Width="2" Height="2" Fill="#E8E9EC"/>
+          <Ellipse Canvas.Left="6" Canvas.Top="3" Width="2" Height="2" Fill="#E8E9EC"/>
+          <Ellipse Canvas.Left="9" Canvas.Top="5" Width="2" Height="2" Fill="#E8E9EC"/>
+        </Canvas>
+      </Button>
       <Button Name="AppLauncher" Width="20" Height="20" Padding="0" Margin="3,0,3,3"
               ToolTip="Open Deadlock" AutomationProperties.Name="Open Deadlock"/>
       <ScrollViewer Name="WebsiteList" MaxHeight="115" VerticalScrollBarVisibility="Hidden"
@@ -192,6 +236,10 @@
 
       <TextBlock Name="LoadText" Margin="5,3" Foreground="#E8E9EC" FontSize="10" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
     </DockPanel>
-    <ContentControl Name="BrowserHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+    <ContentControl Name="PaletteHost" DockPanel.Dock="Bottom" HorizontalContentAlignment="Stretch"/>
+    <Grid>
+      <ContentControl Name="BrowserHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+      <ContentControl Name="ArtworkHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+    </Grid>
   </DockPanel>
 </Window>

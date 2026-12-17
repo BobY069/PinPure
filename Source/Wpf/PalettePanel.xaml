@@ -1,0 +1,67 @@
+<UserControl x:Class="PinPure.PalettePanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Height="36" MinHeight="30" FontFamily="Segoe UI" Foreground="#E8E9EC">
+  <UserControl.Resources><ResourceDictionary Source="ArtworkTheme.xaml"/></UserControl.Resources>
+  <Border Background="#191C22" BorderBrush="#414650" BorderThickness="1" CornerRadius="8" Padding="3,0,3,2">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="5"/><RowDefinition/>
+      </Grid.RowDefinitions>
+      <Thumb x:Name="Grip" Cursor="SizeNS" ToolTip="Drag to resize palette">
+        <Thumb.Template><ControlTemplate TargetType="Thumb">
+          <Grid Background="Transparent"><Border Background="{DynamicResource AccentEdge}" Width="28" Height="2" CornerRadius="1"/></Grid>
+        </ControlTemplate></Thumb.Template>
+      </Thumb>
+      <DockPanel Grid.Row="1">
+        <Button x:Name="Harmony" Background="{DynamicResource AccentSoft}" DockPanel.Dock="Left" Width="20" Height="20" Padding="0" Margin="0,0,3,0"
+                ToolTip="Color theory" AutomationProperties.Name="Color theory">
+          <Path Data="M1,3 H13 M1,9 H13 M5,1 V5 M9,7 V11" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" Width="14" Height="12"/>
+        </Button>
+        <Button x:Name="Dismiss" DockPanel.Dock="Right" Content="&#xD7;" Padding="0" Width="16" Height="20" Background="Transparent" ToolTip="Close"/>
+        <Button x:Name="Shuffle" Foreground="{DynamicResource Accent}" Background="{DynamicResource AccentSoft}" DockPanel.Dock="Right" Content="&#x21BB;" FontSize="15" Padding="0" Width="20" Height="20" Margin="3,0,0,0" ToolTip="Shuffle colors"/>
+        <UniformGrid x:Name="Swatches" Rows="1" Columns="5"/>
+      </DockPanel>
+      <Popup x:Name="Choices" PlacementTarget="{Binding ElementName=Harmony}" Placement="Custom"
+             AllowsTransparency="True" StaysOpen="False">
+        <Border Width="124" Background="#191C22" BorderBrush="{DynamicResource AccentEdge}" BorderThickness="1" CornerRadius="10" Padding="4">
+          <StackPanel>
+            <StackPanel x:Name="Checks">
+              <StackPanel.Resources>
+                <Style TargetType="RadioButton">
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Row" Height="22" Background="Transparent" CornerRadius="6" Padding="6,0">
+                          <Grid>
+                            <TextBlock x:Name="Label" Text="{TemplateBinding Content}" FontSize="10.5"
+                                       Foreground="#CFD3DB" VerticalAlignment="Center"/>
+                            <Path x:Name="Tick" Data="M1,5 L4,8 10,2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  Stroke="{DynamicResource Accent}" StrokeThickness="1.5" StrokeLineJoin="Round" Visibility="Collapsed"/>
+                          </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#30343E"/></Trigger>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                </Style>
+              </StackPanel.Resources>
+            </StackPanel>
+            <Border Height="1" Background="#343841" Margin="4,4"/>
+            <DockPanel Margin="5,0,1,1">
+              <Button x:Name="More" DockPanel.Dock="Right" Content="+" Width="19" Height="19" Padding="0" AutomationProperties.Name="More colors"/>
+              <TextBlock x:Name="CountLabel" DockPanel.Dock="Right" Width="22" FontSize="11" TextAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
+              <Button x:Name="Fewer" DockPanel.Dock="Right" Content="&#x2212;" Width="19" Height="19" Padding="0" AutomationProperties.Name="Fewer colors"/>
+              <TextBlock Text="Colors" VerticalAlignment="Center" Foreground="#BCC3CD" FontSize="10.5"/>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+      </Popup>
+    </Grid>
+  </Border>
+</UserControl>

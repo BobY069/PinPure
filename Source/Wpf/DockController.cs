@@ -23,6 +23,7 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
     private DateTime? missingSince;
     private DateTime nextSearch;
     private bool attached;
+    private bool updatingWindows, refreshPending;
     private bool disposed;
     private Side preferred;
     private (int, int, int, int)? panelPosition, controlPosition;
@@ -96,6 +97,14 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
     }
 
     private void RenderSlide(object? sender, EventArgs args)
+    {
+        if (disposed || updatingWindows) return;
+        updatingWindows = true;
+        try { RenderFrame(args); }
+        finally { FinishUpdate(); }
+    }
+
+    private void RenderFrame(EventArgs args)
     {
         if (args is RenderingEventArgs frame)
         {
@@ -225,6 +234,24 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
     public void Refresh()
     {
         if (disposed) return;
+        // Show/Hide can pump native messages. Do not attach a window a second
+        // time while WPF is connecting its visual tree to the first HWND.
+        if (updatingWindows) { refreshPending = true; return; }
+        updatingWindows = true;
+        try { RefreshWindows(); }
+        finally { FinishUpdate(); }
+    }
+
+    private void FinishUpdate()
+    {
+        updatingWindows = false;
+        if (!refreshPending || disposed) return;
+        refreshPending = false;
+        QueueLocationRefresh();
+    }
+
+    private void RefreshWindows()
+    {
         var now = DateTime.UtcNow;
         if (target is not { } current || !PureRefDock.IsFromProcess(current.Handle, (uint)current.Id) || !PureRefDock.IsWindowVisible(current.Handle))
         {
@@ -238,7 +265,7 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
                     ? PureRefDock.Find((uint)pid) is var handle && handle != 0 ? new Target(pid, handle) : null
                     : FindTarget();
                 if (target is { } found)
-                    watcher = new(found.Handle, (uint)found.Id, Refresh);
+                    watcher = new(found.Handle, (uint)found.Id, QueueLocationRefresh);
             }
         }
         if (target is not { } live)
@@ -297,6 +324,14 @@ internal sealed class DockController(Window panel, Window controls, Action<Side?
             if (slide.HasValue) ApplySlideFrame();
         }
         FollowTopmost(live.Handle, PanelHandle);
+    }
+
+    private DispatcherOperation? locationRefresh;
+    private void QueueLocationRefresh()
+    {
+        // Leave the WinEvent callback before touching WPF windows.
+        if (!disposed && locationRefresh?.Status != DispatcherOperationStatus.Pending)
+            locationRefresh = panel.Dispatcher.InvokeAsync(Refresh, DispatcherPriority.Render);
     }
 
     public (double Width, double Height) PanelSize()

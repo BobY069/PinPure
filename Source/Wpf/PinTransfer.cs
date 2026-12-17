@@ -241,6 +241,9 @@ internal sealed class PinTransfer : IDisposable
     internal static bool PenButtonHeld(DragDropKeyStates keys) =>
         (keys & (DragDropKeyStates.LeftMouseButton | DragDropKeyStates.RightMouseButton)) != 0;
 
+    internal DragDropEffects DragArtworkLink(Uri image, bool pen) =>
+        Drag(LinkDrop(image.AbsoluteUri), LinkDragButton, DragDropEffects.Copy | DragDropEffects.Link, pen);
+
     public DragDropEffects DragFile(string path, int button = 0, bool pen = false) =>
         Drag(new DataObject(DataFormats.FileDrop, new[] { path }), button, DragDropEffects.Copy, pen);
 

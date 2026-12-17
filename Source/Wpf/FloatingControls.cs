@@ -36,15 +36,29 @@ internal sealed class FloatingControls
         buttonStyle = (Style)panel.FindResource(typeof(Button));
         Menu = new ContextMenu { Style = (Style)panel.FindResource("DockOptionsMenu") };
 
+        Section("Icons");
+        IconOption("Artwork feed", panel.ArtworkLauncher, () => settings.ArtworkEnabled, settings.SetArtworkEnabled, panel.ReturnToBrowser);
+        IconOption("Posemaniacs", panel.PoseLauncher, () => settings.ShowPoses, settings.SetShowPoses);
+        IconOption("Color palette", panel.PaletteLauncher, () => settings.ShowPalette, settings.SetShowPalette, () => panel.Palette?.Hide());
+        panel.PoseLauncher.Click += async (_, _) => await SelectWebsite(new Uri("https://www.posemaniacs.com/poses"));
+        panel.PoseLauncher.PreviewMouseRightButtonUp += async (_, e) =>
+        {
+            e.Handled = true;
+            await SelectWebsite(BrowserController.Pinterest);
+        };
+        Section("Shortcuts");
         Item("Add shortcut...", AddShortcut);
         Item("Add website...", AddWebsite);
-        var cycle = Item("Move Pinterest to next side", dock.Cycle);
+        Section("Sidebar");
+        Item("Appearance...", Appearance);
+        var cycle = Item("Move to next side", dock.Cycle);
         var nav = Item("Show Pinterest navigation", null, check: true);
         nav.Click += async (_, _) => await browser.SetNavigation(nav.IsChecked);
+        Section("PureRef");
         var auto = Item("Open with PureRef", null, check: true);
         auto.Click += (_, _) => Guard(() => SetAutoOpen(auto));
         var browse = Item("Browse for PureRef...", Browse);
-        Item("Appearance...", Appearance);
+        Divider();
         Item("About", About);
         Item("Close sidebar", panel.Close);
         Menu.Opened += (_, _) =>
@@ -75,6 +89,43 @@ internal sealed class FloatingControls
             });
         };
         UpdateWebsites();
+    }
+
+    private void Divider() => Menu.Items.Add(new Separator
+    {
+        Margin = new Thickness(5, 4, 5, 4), Height = 1,
+        Background = System.Windows.Media.Brushes.SlateGray, Opacity = .4
+    });
+
+    private void Section(string title)
+    {
+        if (Menu.Items.Count > 0) Divider();
+        var heading = new MenuItem
+        {
+            Header = title.ToUpperInvariant(), IsEnabled = false, Focusable = false,
+            Style = (Style)panel.FindResource("OptionHeading")
+        };
+        Menu.Items.Add(heading);
+    }
+
+    private void IconOption(string label, Button launcher, Func<bool> read, Action<bool> save, Action? hide = null)
+    {
+        var row = Item(label, null, check: true);
+        row.StaysOpenOnClick = true;
+        void Sync()
+        {
+            row.IsChecked = read();
+            launcher.Visibility = row.IsChecked ? Visibility.Visible : Visibility.Collapsed;
+        }
+        Sync();
+        row.Click += (_, _) => Guard(() =>
+        {
+            try { save(row.IsChecked); }
+            finally { Sync(); }
+            if (!row.IsChecked) hide?.Invoke();
+            UpdateStripHeight();
+            dock.Refresh();
+        });
     }
 
     private MenuItem Item(string label, Action? action, bool check = false)
@@ -134,11 +185,19 @@ internal sealed class FloatingControls
         dock.Refresh();
     }
 
+    private void UpdateStripHeight()
+    {
+        owner.Height = (shortcuts.Count == 0 ? 50 : 74) + Math.Min(5, sites.Count) * 23
+            + (panel.PaletteLauncher.Visibility == Visibility.Visible ? 23 : 0)
+            + (panel.PoseLauncher.Visibility == Visibility.Visible ? 23 : 0)
+            + (panel.ArtworkLauncher.Visibility == Visibility.Visible ? 23 : 0);
+    }
+
     private void UpdateLauncher()
     {
         var button = panel.AppLauncher;
         button.Visibility = shortcuts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        owner.Height = (shortcuts.Count == 0 ? 50 : 74) + Math.Min(5, sites.Count) * 23;
+        UpdateStripHeight();
         if (shortcuts.Count == 0) return;
         string path = shortcuts[selected];
         string name = Path.GetFileNameWithoutExtension(path);
@@ -263,6 +322,7 @@ internal sealed class FloatingControls
     private async Task SelectWebsite(Uri uri)
     {
         if (dock.Available.Length == 0) return;
+        panel.ReturnToBrowser();
         var navigation = browser.Navigate(uri);
         dock.Open();
         await navigation;
@@ -280,13 +340,14 @@ internal sealed class FloatingControls
         ((Button)dialog.FindName("CancelAppearance")).Style = buttonStyle;
         save.Style = buttonStyle;
         var current = settings.LoadAppearance();
+        var selectedColor = FeedPalette.AddChoices(dialog, current.FeedColor);
         fade.IsChecked = current.Fade;
         delay.Value = current.FadeDelay;
         opacity.Value = current.FadeOpacity;
         slide.Value = current.SlideDuration;
         save.Click += (_, _) => dialog.DialogResult = true;
         if (dialog.ShowDialog() != true) return;
-        var updated = new AppearanceSettings(fade.IsChecked == true, (int)delay.Value, (int)opacity.Value, (int)slide.Value);
+        var updated = new AppearanceSettings(fade.IsChecked == true, (int)delay.Value, (int)opacity.Value, (int)slide.Value, selectedColor());
         settings.SaveAppearance(updated);
         panel.ApplyAppearance(updated);
     }

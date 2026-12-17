@@ -1,0 +1,141 @@
+[data-pinpure-lesson] { display: none !important; }
+
+/* Keep the viewer's own canvas, input handlers and settings drawers. */
+html:has(main #canvas-wrapper #canvas) {
+    scrollbar-width: none;
+    & #__next > div:has(> main) > :has(~ main),
+    & main > aside, & footer, & ins.adsbygoogle,
+    & iframe[id^="google_ads_iframe"], & iframe[id^="aswift_"] {
+        display: none !important;
+    }
+    & body, & main, & main > div:has(> #canvas-wrapper) {
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+    & #canvas-wrapper {
+        height: 100dvh !important;
+        min-height: 0 !important;
+        overflow: clip !important;
+    }
+    & #canvas { border: 0 !important; height: 100% !important; }
+    & #canvas-wrapper > div:has(> div > [aria-label="close drawer button"]) {
+        max-height: 100%;
+        display: flex;
+        flex-direction: column;
+        & > div:nth-child(2) {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        & .flex-col:has(.react-horizontal-scrolling-menu--wrapper) { flex-direction: column; }
+        & .flex > div:has(> .react-horizontal-scrolling-menu--wrapper),
+        & .react-horizontal-scrolling-menu--wrapper,
+        & .react-horizontal-scrolling-menu--inner-wrapper {
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
+        }
+        & .react-horizontal-scrolling-menu--scroll-container {
+            display: flex;
+            overflow-x: auto !important;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
+        }
+        & .react-horizontal-scrolling-menu--item { flex-shrink: 0; }
+    }
+    & #canvas-wrapper > div:has(> div > button[aria-label="camera drawer button"]) {
+        background: transparent !important;
+        box-shadow: none !important;
+        bottom: 0 !important;
+        height: 16px;
+        overflow: visible;
+        & > div {
+            position: absolute;
+            bottom: 6px;
+            left: 50%;
+            width: max-content;
+            max-width: calc(100% - 8px);
+            box-sizing: border-box;
+            padding: 2px 5px;
+            gap: 4px !important;
+            border-radius: 12px;
+            background: rgb(0 0 0 / 32%) !important;
+            transform: translate(-50%, calc(100% + 7px));
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 180ms ease-in 350ms, opacity 140ms ease-in 350ms;
+        }
+        &:hover, &:has(:focus-visible) {
+            height: 44px;
+            & > div {
+                transform: translate(-50%, 0);
+                opacity: 1;
+                pointer-events: auto;
+                transition: transform 180ms ease-out, opacity 140ms ease-out;
+            }
+        }
+        @media (hover: none) {
+            & > div {
+                transform: translate(-50%, 0);
+                opacity: 1;
+                pointer-events: auto;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            & > div { transition: none !important; }
+        }
+        & button {
+            width: clamp(24px, 16vw, 32px) !important;
+            height: 32px !important;
+        }
+        & svg { width: 21px !important; height: 21px !important; }
+    }
+}
+
+/* Match the live search grid only. */
+html:has(main > article > .grid > div > a[href*="/tools/viewer/poses/"]) {
+    scrollbar-width: none;
+    background: #15171b !important;
+
+    & body, & #__next, & #__next > div {
+        background: #15171b !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    & a:is([href="/learn"], [href*="/learn/"], [href*="/lessons/"], [href*="/courses/"]),
+    & main > article > .grid > :has([data-pinpure-lesson]):not(:has(a[href*="/tools/viewer/poses/"])),
+    & #__next > div:has(> main) > :has(~ main),
+    & main > aside, & footer,
+    & main > article > div:has(select, ins.adsbygoogle) {
+        display: none !important;
+    }
+    & main, & main > article {
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+    }
+    & main > article > .grid {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(88px, 30vw, 154px)), 1fr)) !important;
+        gap: 4px !important;
+        padding: 4px !important;
+        box-sizing: border-box;
+    }
+    & .grid > div:has(> a[href*="/tools/viewer/poses/"]) {
+        overflow: hidden;
+        border: none !important;
+        border-radius: 8px;
+        min-width: 0;
+        background: #25272b;
+    }
+    & .grid > div > a[href*="/tools/viewer/poses/"] {
+        display: block;
+        aspect-ratio: 1;
+    }
+    & main > article > div:last-child {
+        margin: 10px 0 !important;
+    }
+}

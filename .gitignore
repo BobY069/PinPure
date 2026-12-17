@@ -17,5 +17,7 @@
 
 /Source/Wpf/bin/
 /Source/Wpf/obj/
+/Source/AngleValidation/bin/
+/Source/AngleValidation/obj/
 /Wpf-Preview/
 /Wpf-Packages/

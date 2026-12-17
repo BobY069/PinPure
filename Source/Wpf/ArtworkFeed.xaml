@@ -1,0 +1,184 @@
+<UserControl x:Class="PinPure.ArtworkFeed"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#121418" Foreground="#F0F2F5" FontFamily="Segoe UI" UseLayoutRounding="True">
+  <UserControl.Resources>
+    <ResourceDictionary Source="ArtworkTheme.xaml"/>
+  </UserControl.Resources>
+  <Grid ClipToBounds="True">
+    <Grid x:Name="HeaderArea" VerticalAlignment="Top" Panel.ZIndex="1">
+      <Border x:Name="HeaderEdge" Height="8" VerticalAlignment="Top" Background="Transparent"/>
+      <Border x:Name="HeaderBar" VerticalAlignment="Top" Background="#1B1E24" Padding="6,5" Height="35">
+        <Border.RenderTransform>
+          <TranslateTransform x:Name="HeaderSlide" Y="-35"/>
+        </Border.RenderTransform>
+        <DockPanel>
+          <Button x:Name="BackButton" DockPanel.Dock="Left" ToolTip="Back to browser"
+                  AutomationProperties.Name="Browser" Width="25" Height="25" Padding="0">
+            <Path Data="M 6,1 L 1,6 6,11 M 1,6 H 13" Stroke="#EFF2F6" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+          </Button>
+          <Button x:Name="SourcesButton" DockPanel.Dock="Right" ToolTip="Manage sources"
+                  AutomationProperties.Name="Sources" Width="25" Height="25" Padding="0">
+            <Canvas Width="14" Height="14">
+              <Path Data="M 0,4 H 14 M 0,10 H 14" Stroke="{DynamicResource Accent}" StrokeThickness="1.4"/>
+              <Ellipse Canvas.Left="2" Canvas.Top="2" Width="4" Height="4" Fill="{DynamicResource Accent}"/>
+              <Ellipse Canvas.Left="8" Canvas.Top="8" Width="4" Height="4" Fill="{DynamicResource Accent}"/>
+            </Canvas>
+          </Button>
+          <ToggleButton x:Name="FilterToggle" DockPanel.Dock="Right" Style="{StaticResource FeedFilter}"
+                        Width="25" Height="25" Padding="0" Margin="0,0,3,0" Visibility="Collapsed"
+                        ToolTip="Show or hide filters" AutomationProperties.Name="Show or hide filters">
+            <Path x:Name="FilterGlyph" Data="M 1,1 H 14 L 9,7 V 12 L 6,14 V 7 Z" StrokeThickness="1.4"
+                  StrokeLineJoin="Round" Stroke="{Binding Foreground, ElementName=FilterToggle}"/>
+          </ToggleButton>
+          <Button x:Name="RollDice" DockPanel.Dock="Right" Width="23" Height="25" Padding="0"
+                  Background="Transparent" Visibility="Collapsed" ToolTip="Shuffle again" AutomationProperties.Name="Shuffle again">
+            <Grid Width="15" Height="15" RenderTransformOrigin=".5,.5">
+              <Grid.RenderTransform><RotateTransform Angle="-12"/></Grid.RenderTransform>
+              <Rectangle RadiusX="3" RadiusY="3" Stroke="{DynamicResource Accent}" StrokeThickness="1.3"/>
+              <Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                    Data="M4,4 h0.1 M11,4 h0.1 M7.5,7.5 h0.1 M4,11 h0.1 M11,11 h0.1"/>
+            </Grid>
+          </Button>
+          <TextBlock x:Name="FeedTitle" Text="Artwork" FontSize="13" FontWeight="SemiBold" Margin="5,0"
+                     TextAlignment="Center" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        </DockPanel>
+      </Border>
+      <Border x:Name="Filters" Background="#1B1E24" Margin="0,35,0,0" Padding="7,2,7,8"
+              Visibility="Collapsed" CornerRadius="0,0,10,10">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+          <Border Background="#13171C" CornerRadius="12" Padding="3">
+          <Viewbox StretchDirection="DownOnly">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="AllFilter" GroupName="FeedSort" Content="All" IsChecked="True" ToolTip="Default order"
+                           Style="{StaticResource FeedFilter}"/>
+              <RadioButton x:Name="RandomFilter" GroupName="FeedSort" Content="Random" Margin="3,0" ToolTip="Click again to reshuffle"
+                           Style="{StaticResource FeedFilter}"/>
+              <ToggleButton x:Name="TrendPicker" Style="{StaticResource FeedFilter}" Content="Trending  ▾"
+                            AutomationProperties.Name="Trending period"/>
+            </StackPanel>
+          </Viewbox>
+          </Border>
+          <Viewbox x:Name="TrendPeriods" StretchDirection="DownOnly" Margin="0,3,0,0">
+            <Viewbox.Style>
+              <Style TargetType="Viewbox">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsChecked, ElementName=TrendPicker}" Value="True">
+                    <Setter Property="Visibility" Value="Visible"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Viewbox.Style>
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="WeekFilter" GroupName="FeedSort" Style="{StaticResource FeedFilter}" Content="1 week" MinWidth="60"/>
+              <RadioButton x:Name="MonthFilter" GroupName="FeedSort" Style="{StaticResource FeedFilter}" Content="1 month" Margin="4,0"/>
+              <RadioButton x:Name="YearFilter" GroupName="FeedSort" Style="{StaticResource FeedFilter}" Content="1 year" MinWidth="60"/>
+            </StackPanel>
+          </Viewbox>
+          <Viewbox x:Name="ReferenceRow" StretchDirection="DownOnly" Margin="0,3,0,0">
+            <StackPanel Orientation="Horizontal">
+              <ToggleButton x:Name="PoseFilter" Content="Poses" Style="{StaticResource FeedFilter}"
+                            ToolTip="Solo and couple poses, weight shifts and full-body movement. Click again to shuffle."/>
+              <ToggleButton x:Name="AngleFilter" Content="Angles" Style="{StaticResource FeedFilter}" Margin="3,0"
+                            ToolTip="Rule34 angle tags. Click again to shuffle."/>
+              <ToggleButton x:Name="CompositionFilter" Content="Composition" Style="{StaticResource FeedFilter}"
+                            ToolTip="Figures and scenes with striking lighting, depth or framing. Click again to shuffle."/>
+              <ToggleButton x:Name="IntenseFilter" Content="Intense" Style="{StaticResource FeedFilter}" Padding="6,3"
+                            ToolTip="Grappling, holds, extreme bends, splits and demanding partner poses. Click again to shuffle."/>
+              <Button x:Name="ClearFocus" Content="&#xD7;" Margin="4,0,0,0" Padding="6,1"
+                      Visibility="Collapsed" ToolTip="Clear reference preset" AutomationProperties.Name="Clear reference preset"/>
+            </StackPanel>
+          </Viewbox>
+          <DockPanel x:Name="TagRow" Margin="0,6,0,2">
+            <Button x:Name="ApplyTags" DockPanel.Dock="Right" Content="→" Foreground="{DynamicResource Accent}"
+                    Margin="4,0,0,0" Padding="6,0" ToolTip="Apply tags" AutomationProperties.Name="Apply tags"/>
+            <Button x:Name="ClearTags" DockPanel.Dock="Right" Content="&#xD7;" Padding="6,2" Margin="4,0,0,0"
+                    ToolTip="Clear tags" AutomationProperties.Name="Clear tags"/>
+            <TextBlock Text="Tags" Width="44" VerticalAlignment="Center" Foreground="#B2BBC9" Margin="2,0,6,0"/>
+            <TextBox x:Name="TagBox" MaxLength="300" AutomationProperties.Name="Rule34 tags"
+                     ToolTip="Enter Rule34 tags separated by spaces, or right-click a card to pick a tag."/>
+          </DockPanel>
+          <DockPanel x:Name="ExcludeRow" Margin="0,2,0,2">
+            <Button x:Name="ClearExcludedTags" DockPanel.Dock="Right" Content="&#xD7;" Padding="6,2" Margin="4,0,0,0"
+                    ToolTip="Clear excluded tags" AutomationProperties.Name="Clear excluded tags"/>
+            <TextBlock Text="Exclude" Width="44" VerticalAlignment="Center" Foreground="#B2BBC9" Margin="2,0,6,0"/>
+            <TextBox x:Name="ExcludeBox" MaxLength="300" AutomationProperties.Name="Exclude Rule34 tags"
+                    ToolTip="Separate tags with spaces or commas. Enter or → saves exclusions for next time. Use × to forget them."/>
+          </DockPanel>
+          <WrapPanel HorizontalAlignment="Center" Margin="0,4,0,0">
+            <ToggleButton x:Name="VideosOnly" Content="Videos only" Style="{StaticResource FeedFilter}" Margin="0,0,6,0"/>
+            <ToggleButton x:Name="HideAi" Content="Hide AI" Style="{StaticResource FeedFilter}"
+                      ToolTip="Hide posts tagged AI-generated or AI-assisted, including videos."/>
+          </WrapPanel>
+          <Popup x:Name="TagPopup" PlacementTarget="{Binding ElementName=TagRow}" Placement="Bottom"
+                 AllowsTransparency="True" Focusable="False" VerticalOffset="3">
+            <Border Width="{Binding ActualWidth, ElementName=TagRow}" CornerRadius="10" Background="#1D2129"
+                    BorderBrush="#39414C" BorderThickness="1" Padding="4">
+              <StackPanel>
+                <DockPanel Margin="8,4,8,3" TextElement.Foreground="#A8B1C0" TextElement.FontSize="10">
+                  <TextBlock DockPanel.Dock="Right" Text="Posts"/>
+                  <TextBlock Text="Tag suggestions"/>
+                </DockPanel>
+                <ListBox x:Name="Hints" Background="Transparent" Foreground="#E5E9EF" BorderThickness="0"
+                         MaxHeight="208" Focusable="False" Cursor="Hand" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Foreground="{DynamicResource Accent}" Margin="6,0,0,0"/>
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+            </Border>
+          </Popup>
+        </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <DockPanel x:Name="Player" Panel.ZIndex="2" Visibility="Collapsed" Background="#101114">
+      <ContentControl x:Name="PlayerHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+    </DockPanel>
+    <DockPanel x:Name="FeedBody">
+      <DockPanel DockPanel.Dock="Bottom" Margin="8,0,8,0">
+        <DockPanel.Style>
+          <Style TargetType="DockPanel">
+            <Style.Triggers>
+              <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                  <Condition Binding="{Binding Text, ElementName=Message}" Value=""/>
+                  <Condition Binding="{Binding Visibility, ElementName=LoadButton}" Value="Collapsed"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Collapsed"/>
+              </MultiDataTrigger>
+            </Style.Triggers>
+          </Style>
+        </DockPanel.Style>
+        <Button x:Name="LoadButton" DockPanel.Dock="Right" Content="Load more" Visibility="Collapsed" Padding="8,3" FontSize="11"/>
+        <TextBlock x:Name="Message" Foreground="#B2BBC9" FontSize="11" Margin="0,0,4,0"
+                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid>
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                      Background="Transparent" Stylus.IsFlicksEnabled="False" Stylus.IsPressAndHoldEnabled="False">
+          <Canvas x:Name="Cards" ClipToBounds="True"/>
+        </ScrollViewer>
+        <StackPanel x:Name="EmptyFeed" VerticalAlignment="Center" Margin="10" Visibility="Collapsed">
+          <Canvas Width="38" Height="38">
+            <Rectangle Width="17" Height="22" RadiusX="4" RadiusY="4" Fill="{DynamicResource Accent}"/>
+            <Rectangle Width="17" Height="12" Canvas.Left="21" RadiusX="4" RadiusY="4" Fill="{DynamicResource AccentEdge}"/>
+            <Rectangle Width="17" Height="12" Canvas.Top="26" RadiusX="4" RadiusY="4" Fill="{DynamicResource AccentEdge}"/>
+            <Rectangle Width="17" Height="22" Canvas.Left="21" Canvas.Top="16" RadiusX="4" RadiusY="4" Fill="{DynamicResource Accent}"/>
+          </Canvas>
+          <TextBlock Text="Build your feed" FontSize="16" FontWeight="SemiBold" Margin="0,13,0,4" TextAlignment="Center"/>
+          <TextBlock Text="Add a website or feed to see artwork here." MaxWidth="190" Foreground="#B2BBC9"
+                     TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,14"/>
+          <Button x:Name="AddSource" Content="Add source" Style="{StaticResource Primary}" HorizontalAlignment="Center"/>
+        </StackPanel>
+      </Grid>
+    </DockPanel>
+  </Grid>
+</UserControl>

@@ -10,6 +10,10 @@ namespace PinPure;
 
 public partial class PanelWindow : Window, IDisposable
 {
+    private readonly SettingsStore settings;
+    private ArtworkFeed? artworkFeed;
+    internal PalettePanel? Palette { get; private set; }
+    private bool showingArtwork;
     private readonly Window controls;
     private readonly Window browserNotice;
     private readonly DispatcherTimer loadingLabelDelay = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -31,6 +35,7 @@ public partial class PanelWindow : Window, IDisposable
 
     internal PanelWindow(SettingsStore settings, int? testPid = null)
     {
+        this.settings = settings;
         InitializeComponent();
         ((DockPanel)Content).Children.Remove(DockControls);
         ((DockPanel)Content).Children.Remove(LoadNotice);
@@ -48,7 +53,26 @@ public partial class PanelWindow : Window, IDisposable
             Width = 28, Background = Background, Content = DockControls, Left = -32000, Top = -32000
         };
         var buttonStyle = (Style)FindResource(typeof(Button));
-        foreach (var button in new[] { Collapse, CloseDock, AppLauncher, SlowRetry, DismissSlowNotice }) button.Style = buttonStyle;
+        foreach (var button in new[] { Collapse, CloseDock, ArtworkLauncher, PoseLauncher, PaletteLauncher, AppLauncher, SlowRetry, DismissSlowNotice }) button.Style = buttonStyle;
+        PaletteLauncher.Click += (_, _) =>
+        {
+            if (Dock.Available.Length == 0) return;
+            if (Dock.Collapsed) Dock.Open();
+            if (Palette == null)
+            {
+                PaletteHost.Content = Palette = new PalettePanel(settings);
+                FeedPalette.Apply(Palette.Resources, appearance.FeedColor);
+                void LimitHeight() => Palette.MaxHeight = Math.Max(Palette.MinHeight, ActualHeight * .45);
+                SizeChanged += (_, _) => LimitHeight();
+                LimitHeight();
+            }
+            Palette.OpenOrShuffle();
+        };
+        PaletteLauncher.PreviewMouseRightButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            Palette?.Hide();
+        };
         SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(this).Handle;
@@ -75,6 +99,7 @@ public partial class PanelWindow : Window, IDisposable
         BrowserHost.Content = browser.View;
         BrowserHost.Visibility = Visibility.Collapsed;
         browser.Notice += ShowBrowserNotice;
+        browser.View.SourceChanged += (_, _) => UpdateResizeEdges(browser.View.Source);
         transfer = new(this, browser, settings.Images, message => Status.Text = message);
         grips = new() { [Side.Right] = RightGrip, [Side.Left] = LeftGrip, [Side.Up] = TopGrip, [Side.Down] = BottomGrip };
         dock = new(this, controls, ApplyDock, testPid);
@@ -107,6 +132,13 @@ public partial class PanelWindow : Window, IDisposable
             }
             else dock.Cycle();
             e.Handled = true;
+        };
+        ArtworkLauncher.Click += (_, _) =>
+        {
+            pendingToggle = false;
+            toggle.Stop();
+            if (showingArtwork && !dock.Collapsed) ReturnToBrowser();
+            else ShowArtworkFeed();
         };
         CloseDock.Click += (_, _) => Close();
         ClosePanel.Click += (_, _) => Close();
@@ -149,7 +181,7 @@ public partial class PanelWindow : Window, IDisposable
     internal void ShowBrowserNotice(string? message, bool retry, bool slow)
     {
         HideBrowserNotice();
-        if (message == null || !IsVisible) return;
+        if (message == null || !IsVisible || showingArtwork) return;
 
         spinNotice = slow;
         LoadText.Text = message;
@@ -207,6 +239,47 @@ public partial class PanelWindow : Window, IDisposable
         browserNotice.BeginAnimation(OpacityProperty, null);
     }
 
+    private void ShowArtworkFeed()
+    {
+        if (dock.Available.Length == 0) return;
+        artworkFeed ??= new ArtworkFeed(settings, transfer, ReturnToBrowser, browser);
+        showingArtwork = true;
+        HideBrowserNotice();
+        ArtworkHost.Content = artworkFeed;
+        dock.Open();
+        UpdateContentActivity();
+    }
+
+    internal void ReturnToBrowser()
+    {
+        if (!showingArtwork) return;
+        showingArtwork = false;
+        UpdateContentActivity();
+    }
+
+    private void UpdateContentActivity()
+    {
+        UpdateResizeEdges(browser.View.Source);
+        bool visible = displayedSide.HasValue;
+        string artworkAction = visible && showingArtwork ? "Return to browser" : "Open Artwork feed";
+        ArtworkLauncher.ToolTip = artworkAction;
+        System.Windows.Automation.AutomationProperties.SetName(ArtworkLauncher, artworkAction);
+        BrowserHost.Visibility = visible && !showingArtwork ? Visibility.Visible : Visibility.Collapsed;
+        ArtworkHost.Visibility = visible && showingArtwork ? Visibility.Visible : Visibility.Collapsed;
+        artworkFeed?.SetActive(visible && showingArtwork);
+        Dispatcher.InvokeAsync(() => _ = browser.SetActive(displayedSide.HasValue && !showingArtwork), DispatcherPriority.Loaded);
+    }
+
+    internal void UpdateResizeEdges(Uri? source)
+    {
+        bool model = !showingArtwork && source is { IsAbsoluteUri: true } &&
+            source.Host is "posemaniacs.com" or "www.posemaniacs.com" &&
+            source.AbsolutePath.Contains("/tools/viewer/poses/", StringComparison.Ordinal);
+        BottomCornerStrip.Visibility = displayedSide.HasValue && !model ? Visibility.Visible : Visibility.Collapsed;
+        PoseLeftCorner.Visibility = model && displayedSide == Side.Left ? Visibility.Visible : Visibility.Collapsed;
+        PoseRightCorner.Visibility = model && displayedSide == Side.Right ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void ApplyDock(Side? side, bool room)
     {
         if (side == displayedSide && room == hadRoom) return;
@@ -217,21 +290,22 @@ public partial class PanelWindow : Window, IDisposable
         Collapse.ToolTip = (show ? "Hide Pinterest sidebar" : room ? "Show Pinterest sidebar" : "Make room beside PureRef to show Pinterest")
             + "\nRight-click to change docking direction\nShift + right-click for options";
         System.Windows.Automation.AutomationProperties.SetName(Collapse, Collapse.ToolTip.ToString()!.Split('\n')[0]);
-        BrowserHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (!show) SidebarMenu.Visibility = Visibility.Collapsed;
         foreach (var (direction, grip) in grips) grip.Visibility = direction == side ? Visibility.Visible : Visibility.Collapsed;
         TopCornerStrip.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        BottomCornerStrip.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         TopCorner.HorizontalAlignment = side == Side.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         TopCorner.Cursor = side == Side.Left ? Cursors.SizeNWSE : Cursors.SizeNESW;
         BottomCorner.HorizontalAlignment = side == Side.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         BottomCorner.Cursor = side == Side.Left ? Cursors.SizeNESW : Cursors.SizeNWSE;
-        Dispatcher.InvokeAsync(() => _ = browser.SetActive(displayedSide.HasValue), DispatcherPriority.Loaded);
+        UpdateContentActivity();
     }
 
     internal void ApplyAppearance(AppearanceSettings value)
     {
         appearance = value.Normalize();
+        artworkFeed?.ApplyFeedColor(appearance.FeedColor);
+        FeedPalette.Apply(commands.Menu.Resources, appearance.FeedColor);
+        if (Palette != null) FeedPalette.Apply(Palette.Resources, appearance.FeedColor);
         dock.SlideDuration = appearance.SlideDuration;
         controlsIdle.Stop();
         controlsIdle.Interval = TimeSpan.FromSeconds(appearance.FadeDelay);
@@ -293,7 +367,7 @@ public partial class PanelWindow : Window, IDisposable
                 dock.Refresh();
             };
         }
-        foreach (var thumb in new[] { TopCorner, BottomCorner })
+        foreach (var thumb in new[] { TopCorner, BottomCorner, PoseLeftCorner, PoseRightCorner })
         {
             thumb.DragStarted += (_, _) => corner = dock.PanelSize();
             thumb.DragDelta += (_, e) =>
@@ -360,6 +434,7 @@ public partial class PanelWindow : Window, IDisposable
         toggle.Stop();
         controlsIdle.Stop();
         loadingLabelDelay.Stop();
+        artworkFeed?.Dispose();
         dock.Dispose();
         transfer.Dispose();
         browser.Dispose();

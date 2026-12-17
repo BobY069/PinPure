@@ -47,6 +47,13 @@ internal static class Program
         }
         catch (Exception error)
         {
+            // Keep only the latest failure's call stack, without messages or URLs.
+            try
+            {
+                File.WriteAllText(Path.Combine(Path.GetTempPath(), "PinPure-last-error.log"),
+                    $"{DateTime.UtcNow:O} {error.GetType().Name}\n{error.GetBaseException().StackTrace}");
+            }
+            catch (Exception logError) when (logError is IOException or UnauthorizedAccessException) { }
             MessageBox.Show(error.Message, "PinPure", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
